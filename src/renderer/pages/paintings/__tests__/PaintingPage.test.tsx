@@ -6,6 +6,18 @@ import { TabIdContext } from '@renderer/hooks/tab'
 
 import type { PaintingData } from '../model/types/paintingData'
 
+const generatedFile: PaintingData['files'][number] = {
+  id: 'generated-image',
+  name: 'generated-image.png',
+  origin_name: 'generated-image.png',
+  path: '/tmp/generated-image.png',
+  ext: '.png',
+  size: 100,
+  type: 'image',
+  created_at: '2026-01-01T00:00:00.000Z',
+  count: 1
+}
+
 const mocks = vi.hoisted(() => ({
   cancel: vi.fn(),
   activeTab: false,
@@ -252,7 +264,7 @@ describe('PaintingPage showcase', () => {
 
   it('minimizes the prompt dock after images exist and restores it from the expand toggle', () => {
     // Regression: long prompts permanently stole artboard space after generate (#20739).
-    mocks.files = [{ id: 'generated-image' }]
+    mocks.files = [generatedFile]
 
     render(<PaintingPage />)
 
@@ -277,7 +289,7 @@ describe('PaintingPage showcase', () => {
   })
 
   it('restores and focuses the prompt dock when returning to the paintings tab', () => {
-    mocks.files = [{ id: 'generated-image' }]
+    mocks.files = [generatedFile]
     const page = () => (
       <TabIdContext value="paintings-tab">
         <PaintingPage />
