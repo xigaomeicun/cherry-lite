@@ -20,8 +20,27 @@ import {
   type ToolProgressEvent
 } from '../../ChannelAdapter'
 import { splitMessage } from '../../utils'
-import { planTelegramSend } from './markdownTg'
+import { planTelegramSend, type TelegramSendPiece } from './markdownTg'
+import { isTelegramRichTablesEnabled } from './telegramRichTables'
 import { TelegramToolBubbleController } from './TelegramToolBubble'
+
+type SendRichMessageFn = (payload: {
+  chat_id: string
+  rich_message: { html: string }
+  link_preview_options?: { is_disabled: boolean }
+  reply_parameters?: { message_id: number }
+  reply_markup?: unknown
+}) => Promise<{ message_id?: number } | undefined>
+
+function getSendRichMessage(bot: Bot): SendRichMessageFn | null {
+  const api = bot.api as unknown as {
+    sendRichMessage?: SendRichMessageFn
+    raw?: { sendRichMessage?: SendRichMessageFn }
+  }
+  if (typeof api.sendRichMessage === 'function') return (payload) => api.sendRichMessage!(payload)
+  if (typeof api.raw?.sendRichMessage === 'function') return (payload) => api.raw!.sendRichMessage!(payload)
+  return null
+}
 
 const TELEGRAM_MAX_LENGTH = 4096
 /** 链接保持可点，但不展开预览卡片（卡片会把推送顶部变成整页预览）。 */
@@ -309,6 +328,7 @@ class TelegramAdapter extends ChannelAdapter {
     bot.command('status', (ctx) => emitCommand(ctx, 'status'))
     bot.command('rename', (ctx) => emitCommand(ctx, 'rename', true))
     bot.command('compact', (ctx) => emitCommand(ctx, 'compact'))
+    bot.command('rich', (ctx) => emitCommand(ctx, 'rich', true))
     bot.command('reboot', (ctx) => emitCommand(ctx, 'reboot'))
     bot.command('restart', (ctx) => emitCommand(ctx, 'reboot'))
 
@@ -416,6 +436,7 @@ class TelegramAdapter extends ChannelAdapter {
         { command: 'status', description: '📊 查看当前状态' },
         { command: 'rename', description: '✏️ 命名当前会话' },
         { command: 'compact', description: '🗜️ 压缩会话记忆' },
+        { command: 'rich', description: '📐 表格：切换富文本显示' },
         { command: 'reboot', description: '🧿 重启樱桃服务' }
       ])
       .catch((err) => this.log.warn(`setMyCommands failed: ${describeTelegramError(err)}`))
@@ -654,10 +675,11 @@ class TelegramAdapter extends ChannelAdapter {
     // High-fidelity Telegram HTML rendering (ports markdown-tg with table-to-list, code blocks, br handling)
     // Markdown 按「转换后」可见长度切段（见 planTelegramSend），每段自带纯文本降级内容
     const isRawHtml = opts?.parseMode === 'html' || opts?.parseMode === 'HTML'
-    const chunks = planTelegramSend(text, { rawHtml: isRawHtml })
+    const richTables = !isRawHtml && isTelegramRichTablesEnabled(this.channelId)
+    const chunks = planTelegramSend(text, { rawHtml: isRawHtml, richTables })
 
     for (let i = 0; i < chunks.length; i++) {
-      const chunk = chunks[i].html
+      const piece = chunks[i]
       const replyParams =
         typeof opts?.replyToMessageId === 'number' && i === 0
           ? { reply_parameters: { message_id: opts.replyToMessageId } }
@@ -667,59 +689,107 @@ class TelegramAdapter extends ChannelAdapter {
       const isLast = i === chunks.length - 1
       const markupParams = isLast && opts?.replyMarkup ? { reply_markup: opts.replyMarkup } : {}
 
-      let sent = false
-      let lastError: unknown
-
-      // 1. 先尝试发送 HTML 消息，网络瞬断时支持指数退避重试 (最多 3 次)，避免因瞬时代理抖动误判降级
-      for (let attempt = 1; attempt <= 3; attempt++) {
-        try {
-          await this.bot.api.sendMessage(chatId, chunk, {
-            parse_mode: 'HTML',
-            ...NO_LINK_PREVIEW,
-            ...replyParams,
-            ...markupParams
-          })
-          sent = true
-          break
-        } catch (error) {
-          lastError = error
-          const isParseError =
-            error instanceof GrammyError &&
-            error.error_code === 400 &&
-            /can('t| not) parse entities|unmatched end tag|unsupported start tag/i.test(error.description ?? '')
-
-          // 若明确是 Telegram API 无法解析的 HTML 语法错误，则无需盲目重试，立即进入降级
-          if (isParseError) {
-            break
-          }
-
-          // 否则是网络抖动、连接断开或限流，进行指数重试 (500ms, 1000ms)
-          if (attempt < 3) {
-            this.log.warn(`Telegram HTML sendMessage attempt ${attempt} failed, retrying...`, {
-              chatId,
-              error: error instanceof Error ? error.message : String(error)
-            })
-            await new Promise((resolve) => setTimeout(resolve, attempt * 500))
+      if (piece.via === 'rich') {
+        const sentRich = await this.trySendRichMessage(chatId, piece.html, { ...replyParams, ...markupParams })
+        if (!sentRich) {
+          this.log.warn('sendRichMessage failed, falling back to list HTML', { chatId })
+          const fallback = planTelegramSend(piece.plain)
+          for (let j = 0; j < fallback.length; j++) {
+            const fbReply = i === 0 && j === 0 ? replyParams : {}
+            const fbMarkup = isLast && j === fallback.length - 1 ? markupParams : {}
+            await this.sendHtmlOrPlain(chatId, fallback[j], fbReply, fbMarkup)
           }
         }
-      }
-
-      // 2. 只有在重试仍失败且确属 HTML 解析异常时，才向纯文本降级
-      if (!sent) {
-        this.log.warn('HTML send failed after attempts, falling back to plain text', {
-          chatId,
-          error: lastError instanceof Error ? lastError.message : String(lastError)
-        })
-        // 只降级本段：整篇重发会让已成功发出的段落重复
-        const plainChunks = splitMessage(chunks[i].plain, TELEGRAM_MAX_LENGTH)
-        for (const plain of plainChunks) {
-          await this.bot.api.sendMessage(chatId, plain, { ...NO_LINK_PREVIEW, ...replyParams })
-        }
+      } else {
+        await this.sendHtmlOrPlain(chatId, piece, replyParams, markupParams)
       }
 
       // Small delay between chunks to avoid rate limiting
       if (i < chunks.length - 1) {
         await new Promise((resolve) => setTimeout(resolve, 350))
+      }
+    }
+  }
+
+  private async trySendRichMessage(chatId: string, html: string, extra: Record<string, unknown>): Promise<boolean> {
+    if (!this.bot) return false
+    const sendRich = getSendRichMessage(this.bot)
+    if (!sendRich) return false
+    let lastError: unknown
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      try {
+        await sendRich({
+          chat_id: chatId,
+          rich_message: { html },
+          ...NO_LINK_PREVIEW,
+          ...extra
+        })
+        return true
+      } catch (error) {
+        lastError = error
+        this.log.warn(`Telegram sendRichMessage attempt ${attempt} failed`, {
+          chatId,
+          error: error instanceof Error ? error.message : String(error)
+        })
+        if (attempt < 2) await new Promise((resolve) => setTimeout(resolve, 300))
+      }
+    }
+    this.log.warn('Telegram sendRichMessage all retries failed', {
+      chatId,
+      error: lastError instanceof Error ? lastError.message : String(lastError)
+    })
+    return false
+  }
+
+  private async sendHtmlOrPlain(
+    chatId: string,
+    piece: TelegramSendPiece,
+    replyParams: Record<string, unknown>,
+    markupParams: Record<string, unknown>
+  ): Promise<void> {
+    if (!this.bot) throw new Error('Bot is not connected')
+    let sent = false
+    let lastError: unknown
+
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      try {
+        await this.bot.api.sendMessage(chatId, piece.html, {
+          parse_mode: 'HTML',
+          ...NO_LINK_PREVIEW,
+          ...replyParams,
+          ...markupParams
+        })
+        sent = true
+        break
+      } catch (error) {
+        lastError = error
+        const isParseError =
+          error instanceof GrammyError &&
+          error.error_code === 400 &&
+          /can('t| not) parse entities|unmatched end tag|unsupported start tag/i.test(error.description ?? '')
+
+        if (isParseError) {
+          break
+        }
+
+        if (attempt < 3) {
+          this.log.warn(`Telegram HTML sendMessage attempt ${attempt} failed, retrying...`, {
+            chatId,
+            error: error instanceof Error ? error.message : String(error)
+          })
+          await new Promise((resolve) => setTimeout(resolve, attempt * 500))
+        }
+      }
+    }
+
+    if (!sent) {
+      this.log.warn('HTML send failed after attempts, falling back to plain text', {
+        chatId,
+        error: lastError instanceof Error ? lastError.message : String(lastError)
+      })
+      const plainChunks = splitMessage(piece.plain, TELEGRAM_MAX_LENGTH)
+      for (const plain of plainChunks) {
+        await this.bot.api.sendMessage(chatId, plain, { ...NO_LINK_PREVIEW, ...replyParams })
       }
     }
   }

@@ -20,6 +20,8 @@ export function chunkMessage(text, maxLen = CHUNK_MAX) {
 
 /** 转换后可见文本上限（Telegram 4096 按实体解析后的字符计；留余量） */
 export const HTML_VISIBLE_MAX = 4000
+/** sendRichMessage 上限 32768；留余量，仅表格富文本路径使用 */
+export const RICH_HTML_VISIBLE_MAX = 30000
 
 /**
  * Telegram HTML 的「可见长度」：去标签、实体按 1 字符计。
@@ -1253,34 +1255,51 @@ export function markdownToTelegramHtmlSafe(md, opts = {}) {
 }
 
 export interface TelegramSendPiece {
-  /** 发送用（parse_mode=HTML） */
+  /** 发送用（parse_mode=HTML 或 sendRichMessage.html） */
   html: string
   /** 该段 HTML 发送失败时的纯文本降级内容（只对应本段，不会把整篇原文重发） */
   plain: string
+  /** rich：整段走 sendRichMessage；html：sendMessage parse_mode=HTML */
+  via: 'html' | 'rich'
 }
 
 /**
- * 规划一次发送：把正文切成若干「每段发出去都不超 Telegram 4096 可见字符」的片段。
+ * 规划一次发送：把正文切成若干「每段发出去都不超 Telegram 可见字符」的片段。
  *   • Markdown：按【转换后】可见长度回切（表格→列表、标题→<b> 会膨胀 1.2~1.7x，
  *     只看原文长度会漏判，导致 `message is too long` → 整篇退化成原始 Markdown）
+ *   • richTables：含表时走 sendRichMessage（上限更高），否则仍走 sendMessage HTML
  *   • rawHtml：调用方自带 HTML，只能按字符硬切（保持历史行为）
  * 转换后为空的片段（纯空白）直接丢弃。
  */
-export function planTelegramSend(text: string, opts: { rawHtml?: boolean } = {}): TelegramSendPiece[] {
+export function planTelegramSend(
+  text: string,
+  opts: { rawHtml?: boolean; richTables?: boolean } = {}
+): TelegramSendPiece[] {
   if (opts.rawHtml) {
-    return chunkMessage(text, CHUNK_MAX).map((chunk) => ({ html: chunk, plain: chunk }))
+    return chunkMessage(text, CHUNK_MAX).map((chunk) => ({ html: chunk, plain: chunk, via: 'html' as const }))
   }
-  return splitMarkdownByHtmlLimit(text, renderTelegramHtml)
-    .map((part) => ({ html: renderTelegramHtml(part), plain: part }))
+  let prepared = normalizeModelHtmlBreaks(text)
+  prepared = normalizeModelDefinitionLists(prepared)
+  prepared = normalizeLooseMarkdownTables(prepared)
+  const useRich = !!opts.richTables && hasTable(prepared)
+  const limit = useRich ? RICH_HTML_VISIBLE_MAX : HTML_VISIBLE_MAX
+  const toHtml = (s: string) => renderTelegramHtml(s, { richTables: useRich })
+  return splitMarkdownByHtmlLimit(text, toHtml, limit)
+    .map((part) => ({
+      html: toHtml(part),
+      plain: part,
+      via: (useRich ? 'rich' : 'html') as const
+    }))
     .filter((piece) => piece.html.trim().length > 0)
 }
 
-export function renderTelegramHtml(md: string): string {
+export function renderTelegramHtml(md: string, opts: { richTables?: boolean } = {}): string {
   if (!md) return ''
   let t = normalizeModelHtmlBreaks(md)
   t = normalizeModelDefinitionLists(t)
   t = normalizeLooseMarkdownTables(t)
   if (hasTable(t)) {
+    if (opts.richTables) return buildRichMessageHtml(t)
     const listHtml = buildListFallbackHtml(t)
     if (listHtml) return listHtml
   }

@@ -203,6 +203,18 @@ describe('planTelegramSend', () => {
     expect(planTelegramSend('  \n \n')).toEqual([])
   })
 
+  it('richTables: table pieces go via sendRichMessage HTML and keep <table>', () => {
+    const md = '| A | B |\n|---|---|\n| 1 | 2 |\n\n正文 **粗**'
+    const off = planTelegramSend(md)
+    expect(off.every((p) => p.via === 'html')).toBe(true)
+    expect(off.some((p) => p.html.includes('<table'))).toBe(false)
+
+    const on = planTelegramSend(md, { richTables: true })
+    expect(on.length).toBeGreaterThan(0)
+    expect(on.every((p) => p.via === 'rich')).toBe(true)
+    expect(on.some((p) => p.html.includes('<table'))).toBe(true)
+  })
+
   it('rawHtml: passes through and chunks by raw length (legacy behaviour)', () => {
     const html = `<b>${'a'.repeat(5000)}</b>`
     const pieces = planTelegramSend(html, { rawHtml: true })

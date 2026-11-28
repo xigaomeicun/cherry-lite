@@ -25,6 +25,7 @@ import type { CherryMessagePart, FileUIPart } from '@shared/data/types/message'
 import { MODEL_CAPABILITY, type UniqueModelId } from '@shared/data/types/model'
 import { withCherryMeta } from '@shared/data/types/uiParts'
 
+import { isTelegramRichTablesEnabled, setTelegramRichTablesEnabled } from './adapters/telegram/telegramRichTables'
 import type {
   ChannelAdapter,
   ChannelCallbackQueryEvent,
@@ -552,7 +553,8 @@ export class ChannelMessageHandler {
       command.command === 'mode' ||
       command.command === 'model' ||
       command.command === 'switch' ||
-      command.command === 'rename'
+      command.command === 'rename' ||
+      command.command === 'rich'
     ) {
       return this.processCommand(adapter, command, () => {})
     }
@@ -808,7 +810,55 @@ export class ChannelMessageHandler {
             `• <b>权限</b>: ${modeInfo.emoji} <code>${escHtml(modeInfo.label)}</code>`
           ]
           if (contextLine) statusLines.push(contextLine)
+          if (adapter.channelType === 'telegram') {
+            const richOn = isTelegramRichTablesEnabled(adapter.channelId)
+            statusLines.push(`• <b>表格</b>: ${richOn ? '🟢 富文本 HTML 表' : '⚪ 列表 HTML（默认）'}`)
+          }
           await adapter.sendMessage(command.chatId, statusLines.join('\n'), {
+            ...replyOpts,
+            parseMode: 'html'
+          })
+          break
+        }
+        case 'rich': {
+          onAdmitted()
+          if (adapter.channelType !== 'telegram') {
+            await adapter.sendMessage(command.chatId, '📐 /rich 仅用于 Telegram 通道。', {
+              ...replyOpts,
+              parseMode: 'plain'
+            })
+            break
+          }
+          const raw = (command.args || '').trim().toLowerCase()
+          const cur = isTelegramRichTablesEnabled(adapter.channelId)
+          let next = cur
+          let mode: 'status' | 'toggle' | 'set' = 'status'
+          if (!raw || raw === 'toggle' || raw === 'switch') {
+            next = !cur
+            mode = 'toggle'
+          } else if (raw === 'on' || raw === '1' || raw === 'true' || raw === '开' || raw === '开启') {
+            next = true
+            mode = 'set'
+          } else if (raw === 'off' || raw === '0' || raw === 'false' || raw === '关' || raw === '关闭') {
+            next = false
+            mode = 'set'
+          } else if (raw === 'status' || raw === 'show' || raw === '状态') {
+            mode = 'status'
+          } else {
+            await adapter.sendMessage(
+              command.chatId,
+              '用法：<code>/rich</code> 切换 · <code>/rich on</code> · <code>/rich off</code> · <code>/rich status</code>',
+              { ...replyOpts, parseMode: 'html' }
+            )
+            break
+          }
+          if (mode !== 'status') {
+            setTelegramRichTablesEnabled(adapter.channelId, next)
+          }
+          const on = mode === 'status' ? cur : next
+          const label = on ? '🟢 <b>开</b> — 表格走 Telegram 富文本' : '⚪ <b>关</b>（默认）— 表格走列表 HTML'
+          const verb = mode === 'status' ? '当前' : mode === 'toggle' ? '已切换为' : '已设为'
+          await adapter.sendMessage(command.chatId, `📐 <b>表格富文本</b> ${verb}\n\n${label}`, {
             ...replyOpts,
             parseMode: 'html'
           })

@@ -17,6 +17,7 @@ const mockBot = {
     getMe: vi.fn(),
     setMyCommands: vi.fn().mockResolvedValue(undefined),
     sendMessage: vi.fn().mockResolvedValue(undefined),
+    sendRichMessage: vi.fn().mockResolvedValue(undefined),
     sendChatAction: vi.fn().mockResolvedValue(undefined),
     sendDocument: vi.fn().mockResolvedValue(undefined),
     sendPhoto: vi.fn().mockResolvedValue(undefined),
@@ -77,6 +78,7 @@ import { Bot, InputFile } from 'grammy'
 
 import { CHUNK_MAX } from '../telegram/markdownTg'
 import { createTelegramAdapter } from '../telegram/TelegramAdapter'
+import { resetTelegramRichTablesForTests, setTelegramRichTablesEnabled } from '../telegram/telegramRichTables'
 
 const BOT_INFO = { id: 1, is_bot: true, first_name: 'Cherry', username: 'cherry_bot' }
 
@@ -108,7 +110,9 @@ describe('TelegramAdapter', () => {
     mockBot.api.config.use.mockClear()
     mockBot.api.setMyCommands.mockClear().mockResolvedValue(undefined)
     mockBot.api.sendMessage.mockClear().mockResolvedValue(undefined)
+    mockBot.api.sendRichMessage.mockClear().mockResolvedValue(undefined)
     mockBot.api.sendChatAction.mockClear().mockResolvedValue(undefined)
+    resetTelegramRichTablesForTests()
     mockBot.api.sendDocument.mockClear().mockResolvedValue(undefined)
     mockBot.api.sendPhoto.mockClear().mockResolvedValue(undefined)
     mockBot.catch.mockClear()
@@ -142,7 +146,7 @@ describe('TelegramAdapter', () => {
     await adapter.connect()
 
     expect(mockBot.use).toHaveBeenCalledTimes(1) // auth middleware
-    expect(mockBot.command).toHaveBeenCalledTimes(10) // new/stop/model/switch/mode/status/rename/compact/reboot/restart
+    expect(mockBot.command).toHaveBeenCalledTimes(11) // new/stop/model/switch/mode/status/rename/compact/rich/reboot/restart
     expect(mockBot.on).toHaveBeenCalledWith('callback_query:data', expect.any(Function))
     expect(mockBot.on).toHaveBeenCalledWith('message:text', expect.any(Function))
     expect(mockBot.api.setMyCommands).toHaveBeenCalledWith([
@@ -154,6 +158,7 @@ describe('TelegramAdapter', () => {
       { command: 'status', description: '📊 查看当前状态' },
       { command: 'rename', description: '✏️ 命名当前会话' },
       { command: 'compact', description: '🗜️ 压缩会话记忆' },
+      { command: 'rich', description: '📐 表格：切换富文本显示' },
       { command: 'reboot', description: '🧿 重启樱桃服务' }
     ])
     expect(mockBot.catch).toHaveBeenCalledTimes(1)
@@ -537,6 +542,49 @@ describe('TelegramAdapter', () => {
     expect(call[1]).not.toBe('**bold price**')
   })
 
+  const TABLE_MD = '| A | B |\n|---|---|\n| 1 | 2 |'
+
+  it('sendMessage() sends tables as list HTML when /rich is off (default)', async () => {
+    const adapter = createAdapter()
+    await adapter.connect()
+    await adapter.sendMessage('123', TABLE_MD)
+
+    expect(mockBot.api.sendRichMessage).not.toHaveBeenCalled()
+    expect(mockBot.api.sendMessage).toHaveBeenCalledTimes(1)
+    const html = mockBot.api.sendMessage.mock.calls[0][1] as string
+    expect(html).not.toContain('<table')
+    expect(html).toMatch(/A|1/)
+  })
+
+  it('sendMessage() uses sendRichMessage for tables when /rich is on', async () => {
+    setTelegramRichTablesEnabled('ch-1', true)
+    const adapter = createAdapter()
+    await adapter.connect()
+    await adapter.sendMessage('123', TABLE_MD)
+
+    expect(mockBot.api.sendRichMessage).toHaveBeenCalledTimes(1)
+    expect(mockBot.api.sendMessage).not.toHaveBeenCalled()
+    const payload = mockBot.api.sendRichMessage.mock.calls[0][0] as {
+      chat_id: string
+      rich_message: { html: string }
+    }
+    expect(payload.chat_id).toBe('123')
+    expect(payload.rich_message.html).toContain('<table')
+  })
+
+  it('sendMessage() falls back to list HTML when sendRichMessage fails', async () => {
+    setTelegramRichTablesEnabled('ch-1', true)
+    mockBot.api.sendRichMessage.mockRejectedValue(new Error('sendRichMessage 400'))
+    const adapter = createAdapter()
+    await adapter.connect()
+    await adapter.sendMessage('123', TABLE_MD)
+
+    expect(mockBot.api.sendRichMessage).toHaveBeenCalled()
+    expect(mockBot.api.sendMessage).toHaveBeenCalled()
+    const html = mockBot.api.sendMessage.mock.calls[0][1] as string
+    expect(html).not.toContain('<table')
+  })
+
   it('sendMessage() falls back to plain text on HTML parse error', async () => {
     const adapter = createAdapter()
     await adapter.connect()
@@ -801,6 +849,33 @@ describe('TelegramAdapter', () => {
       userId: '456',
       userName: 'TestUser',
       command: 'reboot',
+      messageId: ''
+    })
+  })
+
+  it('rich command handler emits args', async () => {
+    const adapter = createAdapter()
+    await adapter.connect()
+
+    const commandSpy = vi.fn()
+    adapter.on('command', commandSpy)
+
+    const richCall = mockBot.command.mock.calls.find((call) => call[0] === 'rich')
+    expect(richCall).toBeDefined()
+    const commandHandler = richCall![1] as (ctx: any) => void
+
+    commandHandler({
+      chat: { id: 123 },
+      from: { id: 456, first_name: 'TestUser' },
+      match: 'on'
+    })
+
+    expect(commandSpy).toHaveBeenCalledWith({
+      chatId: '123',
+      userId: '456',
+      userName: 'TestUser',
+      command: 'rich',
+      args: 'on',
       messageId: ''
     })
   })

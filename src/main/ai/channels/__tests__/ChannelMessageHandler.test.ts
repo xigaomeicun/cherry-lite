@@ -16,6 +16,7 @@ import { t } from '@main/i18n'
 import { AGENT_SESSION_SLASH_COMMANDS_CACHE_KEY } from '@shared/ai/agentSessionSlashCommands'
 import type { CherryMessagePart } from '@shared/data/types/message'
 
+import { resetTelegramRichTablesForTests } from '../adapters/telegram/telegramRichTables'
 import type { ChannelMessageEvent } from '../ChannelAdapter'
 import { channelMessageHandler } from '../ChannelMessageHandler'
 import { sanitizeChannelOutput } from '../security/OutputSanitizer'
@@ -199,6 +200,7 @@ describe('ChannelMessageHandler', () => {
     vi.useFakeTimers()
     vi.clearAllMocks()
     resetModelPickTokensForTests()
+    resetTelegramRichTablesForTests()
     // Restore default agent mock after clearAllMocks
     vi.mocked(agentService.getAgent).mockReturnValue({
       id: 'agent-1',
@@ -1226,6 +1228,7 @@ describe('ChannelMessageHandler', () => {
     expect(helpText).toContain('/compact')
     expect(helpText).toContain('/stop')
     expect(helpText).toContain('/model')
+    expect(helpText).toContain('/rich')
     expect(helpText).not.toContain('/help')
   })
 
@@ -1307,6 +1310,65 @@ describe('ChannelMessageHandler', () => {
     } finally {
       vi.useRealTimers()
     }
+  })
+
+  it('handleCommand /rich toggles table rich text and reports status', async () => {
+    const adapter = createMockAdapter({ channelType: 'telegram' })
+
+    await channelMessageHandler.handleCommand(adapter, {
+      chatId: 'chat-1',
+      userId: 'user-1',
+      userName: 'User',
+      command: 'rich'
+    })
+    expect(adapter.sendMessage.mock.calls[0][1]).toContain('已切换为')
+    expect(adapter.sendMessage.mock.calls[0][1]).toContain('开')
+
+    await channelMessageHandler.handleCommand(adapter, {
+      chatId: 'chat-1',
+      userId: 'user-1',
+      userName: 'User',
+      command: 'rich',
+      args: 'status'
+    })
+    expect(adapter.sendMessage.mock.calls[1][1]).toContain('当前')
+    expect(adapter.sendMessage.mock.calls[1][1]).toContain('开')
+
+    await channelMessageHandler.handleCommand(adapter, {
+      chatId: 'chat-1',
+      userId: 'user-1',
+      userName: 'User',
+      command: 'rich',
+      args: 'off'
+    })
+    expect(adapter.sendMessage.mock.calls[2][1]).toContain('已设为')
+    expect(adapter.sendMessage.mock.calls[2][1]).toContain('关')
+  })
+
+  it('handleCommand /rich rejects unknown args and non-telegram channels', async () => {
+    const telegram = createMockAdapter({ channelType: 'telegram' })
+    await channelMessageHandler.handleCommand(telegram, {
+      chatId: 'chat-1',
+      userId: 'user-1',
+      userName: 'User',
+      command: 'rich',
+      args: 'maybe'
+    })
+    expect(telegram.sendMessage.mock.calls[0][1]).toContain('/rich on')
+
+    const discord = createMockAdapter({ channelType: 'discord' })
+    await channelMessageHandler.handleCommand(discord, {
+      chatId: 'chat-1',
+      userId: 'user-1',
+      userName: 'User',
+      command: 'rich',
+      args: 'on'
+    })
+    expect(discord.sendMessage).toHaveBeenCalledWith(
+      'chat-1',
+      '📐 /rich 仅用于 Telegram 通道。',
+      expect.objectContaining({ parseMode: 'plain' })
+    )
   })
 
   it('handleCommand /whoami sends the current chat ID', async () => {
