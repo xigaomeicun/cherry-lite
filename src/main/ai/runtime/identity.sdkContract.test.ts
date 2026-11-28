@@ -300,6 +300,9 @@ describe('Identity delivered by the native SDKs', () => {
       await writeIdentity('A')
       await session.prompt('first')
       expect(lastSystem()).toContain('IDENTITY_SOUL_A')
+      expect(lastSystem().toLowerCase()).not.toContain('inside pi')
+      expect(lastSystem()).not.toMatch(/PI_\*/)
+      expect(lastSystem().toLowerCase()).not.toContain('pi-coding-agent')
       await writeIdentity('B')
       await session.prompt('changed')
       for (const kind of ['SOUL', 'USER', 'FACT']) {

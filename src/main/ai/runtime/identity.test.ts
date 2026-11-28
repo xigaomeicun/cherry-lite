@@ -142,4 +142,26 @@ describe('Live Agent identity', () => {
     await beforeStart(event)
     expect(event.systemPromptOptions.sections.agent_identity).toContain('<soul>\n\n</soul>')
   })
+
+  it('returns a Gemini-safe system prompt when the Pi handbook names the harness', async () => {
+    let beforeStart!: (event: BeforeAgentStartEvent) => Promise<{ systemPrompt?: string } | void>
+    const extension = createPiIdentityExtension(root)
+    await extension({
+      on: (event: string, handler: typeof beforeStart) => {
+        if (event === 'before_agent_start') beforeStart = handler
+      }
+    } as ExtensionAPI)
+    const stock =
+      'You are a coding assistant running inside pi, a coding agent harness. Help users inspect files, run commands, and modify code.'
+    const event = {
+      get systemPrompt() {
+        return stock
+      },
+      systemPromptOptions: { sections: {} }
+    } as unknown as BeforeAgentStartEvent
+    const result = await beforeStart(event)
+    expect(result?.systemPrompt).toBeDefined()
+    expect(result?.systemPrompt?.toLowerCase()).not.toContain('inside pi')
+    expect(result?.systemPrompt).toContain('You are a coding assistant.')
+  })
 })
