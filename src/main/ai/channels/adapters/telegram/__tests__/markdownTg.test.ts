@@ -133,6 +133,23 @@ describe('expandable quotes and details', () => {
     expect(nestingError(html)).toBeNull()
   })
 
+  it('keeps long quotes expanded when expandableQuotes is false', () => {
+    const md = [
+      '> 🎬 **draw_status**',
+      '>',
+      '> **总览**',
+      '> • 本地队列：3',
+      '>',
+      '> **队列**',
+      '> 1. 人物1',
+      '>    • 场景：x'
+    ].join('\n')
+    const html = markdownToTelegramHtmlSafe(md, { expandableQuotes: false })
+    expect(html).toMatch(/<blockquote>/)
+    expect(html).not.toMatch(/expandable/)
+    expect(html).toContain('总览')
+  })
+
   it('maps MarkdownV2 **> and || to expandable', () => {
     const html = markdownToTelegramHtmlSafe('**>头\n>中\n>尾||')
     expect(html).toMatch(/<blockquote expandable>/)

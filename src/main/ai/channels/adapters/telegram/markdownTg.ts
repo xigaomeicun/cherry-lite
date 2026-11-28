@@ -264,7 +264,7 @@ function convertDetailsToRichHtml(d, opts) {
   return `<details${openAttr}><summary>${title}</summary>\n${inner}\n</details>`
 }
 
-function consumeQuoteBlock(lines: string[], start: number) {
+function consumeQuoteBlock(lines: string[], start: number, opts: { expandableQuotes?: boolean } = {}) {
   const first = String(lines[start] || '')
   const quoteLines = [first.replace(/^(?:\*\*)?>\s?/, '')]
   let i = start + 1
@@ -272,14 +272,15 @@ function consumeQuoteBlock(lines: string[], start: number) {
     quoteLines.push(String(lines[i]).replace(/^>\s?/, ''))
     i++
   }
-  let expandable = first.startsWith('**>')
+  const allowExpand = opts.expandableQuotes !== false
+  let expandable = allowExpand && first.startsWith('**>')
   const lastIdx = quoteLines.length - 1
   if (lastIdx >= 0 && /\|\|\s*$/.test(quoteLines[lastIdx])) {
-    expandable = true
+    if (allowExpand) expandable = true
     quoteLines[lastIdx] = quoteLines[lastIdx].replace(/\|\|\s*$/, '')
   }
   const body = quoteLines.join('\n')
-  if (quoteLines.length >= EXPANDABLE_QUOTE_MIN_LINES || body.length >= EXPANDABLE_QUOTE_MIN_CHARS) {
+  if (allowExpand && (quoteLines.length >= EXPANDABLE_QUOTE_MIN_LINES || body.length >= EXPANDABLE_QUOTE_MIN_CHARS)) {
     expandable = true
   }
   return { body, expandable, nextIndex: i }
@@ -1010,7 +1011,7 @@ export function richConvertTextPart(text, opts = {}) {
     // 引用块: > / **> … || → <blockquote> 或 <blockquote expandable>
     if (!insideQuote && /^(?:\*\*)?>\s?/.test(line)) {
       flushBlocks()
-      const q = consumeQuoteBlock(lines, i)
+      const q = consumeQuoteBlock(lines, i, opts)
       i = q.nextIndex
       const content = richConvertTextPart(q.body, { ...opts, insideQuote: true })
       outputLines.push(`<blockquote${q.expandable ? ' expandable' : ''}>${content}</blockquote>`)
@@ -1168,7 +1169,7 @@ export function markdownToTelegramHtmlSafe(md, opts = {}) {
 
     // 引用块 -> <blockquote> / 长引用或 **>…|| → <blockquote expandable>
     if (!insideQuote && /^(?:\*\*)?>\s?/.test(line)) {
-      const q = consumeQuoteBlock(lines, i)
+      const q = consumeQuoteBlock(lines, i, opts)
       i = q.nextIndex
       const content = markdownToTelegramHtmlSafe(q.body, { ...opts, insideQuote: true })
       output.push(`<blockquote${q.expandable ? ' expandable' : ''}>${content}</blockquote>`)
