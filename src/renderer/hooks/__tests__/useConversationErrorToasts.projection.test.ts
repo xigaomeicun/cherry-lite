@@ -2,6 +2,7 @@ import { projectionIpc } from '@test-mocks/renderer/ProjectionIpc'
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 
+import i18n from '@renderer/i18n/resolver'
 import { toast } from '@renderer/services/toast'
 import type { MessageProjectionView, TopicProjectionState } from '@shared/ai/messageProjection'
 
@@ -109,7 +110,7 @@ it('surfaces the trailing text detail when an error finish carries no data-error
   const detail = 'Claude Code open: native-storage-unavailable'
   const { result } = renderHook(() => {
     const feedback = useConversationErrorToasts(topic)
-    useTopicCompletion(topic, [], feedback.onFinish)
+    useExecutionOverlay(topic, [], { onFinish: feedback.onFinish })
     return feedback
   })
   act(() => result.current.track([], queued))
@@ -129,7 +130,7 @@ it('falls back to the stream diagnosis only when an error finish carries no deta
   const topic = 'unstructured-error-bare'
   const { result } = renderHook(() => {
     const feedback = useConversationErrorToasts(topic)
-    useTopicCompletion(topic, [], feedback.onFinish)
+    useExecutionOverlay(topic, [], { onFinish: feedback.onFinish })
     return feedback
   })
   act(() => result.current.track([], queued))
@@ -138,7 +139,7 @@ it('falls back to the stream diagnosis only when an error finish carries no deta
   await act(async () => ipc.attachments[0].resolve(view))
   await waitFor(() =>
     expect(toast.errorFromException).toHaveBeenCalledWith(
-      expect.objectContaining({ message: '响应传输中断，请检查网络稳定性或重试' }),
+      expect.objectContaining({ message: i18n.t('error.diagnosis.stream') }),
       expect.anything()
     )
   )
