@@ -558,8 +558,7 @@ describe('AgentChat settings panel', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
-  it('switches the model directly without confirmation dialog when the skip flag is set', async () => {
-    modelSwitchConfirmationCacheMock.value = true
+  it('switches the model directly without a confirmation dialog when the session has messages', async () => {
     partsByMessageIdMock.value = {
       'message-1': [{ type: 'text', text: 'hello' }]
     }
@@ -578,20 +577,6 @@ describe('AgentChat settings panel', () => {
         { showSuccessToast: false }
       )
     )
-  })
-
-  it('skips model confirmations when the app-run shared cache is enabled', async () => {
-    partsByMessageIdMock.value = {
-      'message-1': [{ type: 'text', text: 'hello' }]
-    }
-    modelSwitchConfirmationCacheMock.value = true
-
-    renderAgentChat()
-
-    fireEvent.click(screen.getByRole('button', { name: 'change topbar model' }))
-
-    await waitFor(() => expect(updateAgentMock.updateModel).toHaveBeenCalledTimes(1))
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
   it('keeps the missing-agent home composer for pending tool permissions', async () => {
