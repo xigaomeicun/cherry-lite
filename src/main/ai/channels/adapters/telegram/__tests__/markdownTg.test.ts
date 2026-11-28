@@ -4,6 +4,8 @@ import {
   balanceInlineTags,
   escapeInline,
   htmlVisibleLength,
+  markdownToRichHtml,
+  markdownToTelegramHtmlSafe,
   planTelegramSend,
   renderTelegramHtml,
   splitMarkdownByHtmlLimit
@@ -113,6 +115,52 @@ describe('splitMarkdownByHtmlLimit (expansion-aware split)', () => {
 
   it('keeps short messages in one piece', () => {
     expect(splitMarkdownByHtmlLimit('你好 **世界**', renderTelegramHtml)).toEqual(['你好 **世界**'])
+  })
+})
+
+describe('expandable quotes and details', () => {
+  it('keeps short quotes as plain blockquote', () => {
+    const html = markdownToTelegramHtmlSafe('> a\n> b')
+    expect(html).toMatch(/<blockquote>/)
+    expect(html).not.toMatch(/expandable/)
+    expect(nestingError(html)).toBeNull()
+  })
+
+  it('expands long quotes by line count', () => {
+    const md = Array.from({ length: 8 }, (_, i) => `> line ${i}`).join('\n')
+    const html = markdownToTelegramHtmlSafe(md)
+    expect(html).toMatch(/<blockquote expandable>/)
+    expect(nestingError(html)).toBeNull()
+  })
+
+  it('maps MarkdownV2 **> and || to expandable', () => {
+    const html = markdownToTelegramHtmlSafe('**>头\n>中\n>尾||')
+    expect(html).toMatch(/<blockquote expandable>/)
+    expect(html).not.toMatch(/\|\|/)
+    expect(html).toContain('头')
+    expect(html).toContain('尾')
+  })
+
+  it('maps details to expandable blockquote on the safe path', () => {
+    const html = markdownToTelegramHtmlSafe('<details><summary>标题</summary>\n\n里面 **粗**\n</details>')
+    expect(html).toMatch(/<blockquote expandable>/)
+    expect(html).toContain('<b>标题</b>')
+    expect(html).toContain('<b>粗</b>')
+    expect(html).not.toMatch(/<details/i)
+    expect(html).not.toContain('▶')
+  })
+
+  it('leaves details inside fences as literals', () => {
+    const html = markdownToTelegramHtmlSafe('```\n<details>\n<summary>x</summary>\ny\n</details>\n```')
+    expect(html).toContain('&lt;details&gt;')
+    expect(html).not.toMatch(/<blockquote expandable>/)
+  })
+
+  it('keeps official details on the rich path', () => {
+    const { html } = markdownToRichHtml('<details><summary>折叠</summary>\n\n内容 **粗**\n</details>')
+    expect(html).toMatch(/<details>/)
+    expect(html).toContain('<summary>折叠</summary>')
+    expect(html).toContain('<b>粗</b>')
   })
 })
 

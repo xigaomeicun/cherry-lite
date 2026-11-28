@@ -167,9 +167,9 @@ export function normalizeModelHtmlBreaks(md) {
 }
 
 /**
- * Telegram 不支持 <details> 折叠。伪折叠处理：
- *   <details><summary>标题</summary>内容</details> → ▶ 标题\n内容
- * 若无可读 summary，则直接剥标签留内容。
+ * 旧伪折叠：<details> → ▶ 标题。
+ * sendMessage 已改走 `<blockquote expandable>`，sendRichMessage 走官方 `<details>`。
+ * 保留导出以免外部调用方断裂。
  */
 export function normalizeDetailsFold(md) {
   if (!md || !/<\/?details\b/i.test(md)) return md
@@ -183,6 +183,104 @@ export function normalizeDetailsFold(md) {
         .trim()
       return t ? `▶ ${t}\n` : ''
     })
+}
+
+/** 连续引用达到该行数或正文达到该字数 → `<blockquote expandable>` */
+const EXPANDABLE_QUOTE_MIN_LINES = 8
+const EXPANDABLE_QUOTE_MIN_CHARS = 400
+
+function parseDetailsInner(inner: string) {
+  const src = String(inner || '')
+  const sm = src.match(/<summary\b[^>]*>([\s\S]*?)<\/summary\s*>/i)
+  const summaryRaw = sm ? String(sm[1] || '') : ''
+  const summary = summaryRaw
+    .replace(/<br\s*\/?>/gi, ' ')
+    .replace(/<\/?[^>]+>/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+  const body = (sm ? src.replace(sm[0], '') : src).replace(/^\s+|\s+$/g, '')
+  return { summary, body }
+}
+
+/**
+ * 先 hold 围栏，再由内向外抽出 `<details>`，避免把代码块里的字面量当折叠。
+ * 抽出后还原围栏；details 正文里残留的围栏 token 由调用方再 restore。
+ */
+function extractDetailsRaw(md: string) {
+  const detailsRaw: Array<{ summary: string; body: string; open: boolean }> = []
+  const fenceHolds: string[] = []
+  if (!md || !/<details\b/i.test(md)) return { md, detailsRaw, fenceHolds }
+  let t = String(md).replace(/(?:\\*`){3,}[^\n]*\n[\s\S]*?(?:\\*`){3,}/g, (m) => {
+    const i = fenceHolds.length
+    fenceHolds.push(m)
+    return makeHoldToken('DF', i)
+  })
+  for (let n = 0; n < 32; n++) {
+    if (!/<details\b/i.test(t)) break
+    const innermost = /<details\b([^>]*)>((?:(?!<details\b)[\s\S])*?)<\/details\s*>/gi
+    let replaced = false
+    t = t.replace(innermost, (_full, attrs, inner) => {
+      replaced = true
+      const i = detailsRaw.length
+      detailsRaw.push({
+        ...parseDetailsInner(inner),
+        open: /\bopen\b/i.test(String(attrs || ''))
+      })
+      return `\n${makeHoldToken('DT', i)}\n`
+    })
+    if (!replaced) break
+  }
+  t = restoreHoldTokens(t, 'DF', fenceHolds)
+  return { md: t, detailsRaw, fenceHolds }
+}
+
+function convertExtractedDetails(detailsRaw, fenceHolds, convertFn) {
+  return detailsRaw.map((d) =>
+    convertFn({
+      ...d,
+      body: restoreHoldTokens(d.body || '', 'DF', fenceHolds || [])
+    })
+  )
+}
+
+function detailsTitle(d) {
+  const s = String(d?.summary || '').trim()
+  return s || '详情'
+}
+
+function convertDetailsToSafeHtml(d, opts) {
+  const title = escapeHtml(detailsTitle(d))
+  const inner = markdownToTelegramHtmlSafe(d.body || '', { ...opts, insideQuote: true })
+  const head = String(d.summary || '').trim() ? `<b>${title}</b>\n` : ''
+  return `<blockquote expandable>${head}${inner}</blockquote>`
+}
+
+function convertDetailsToRichHtml(d, opts) {
+  const title = escapeHtml(detailsTitle(d))
+  const inner = richConvertTextPart(d.body || '', { ...opts, insideQuote: true })
+  const openAttr = d.open ? ' open' : ''
+  return `<details${openAttr}><summary>${title}</summary>\n${inner}\n</details>`
+}
+
+function consumeQuoteBlock(lines: string[], start: number) {
+  const first = String(lines[start] || '')
+  const quoteLines = [first.replace(/^(?:\*\*)?>\s?/, '')]
+  let i = start + 1
+  while (i < lines.length && /^>\s?/.test(lines[i])) {
+    quoteLines.push(String(lines[i]).replace(/^>\s?/, ''))
+    i++
+  }
+  let expandable = first.startsWith('**>')
+  const lastIdx = quoteLines.length - 1
+  if (lastIdx >= 0 && /\|\|\s*$/.test(quoteLines[lastIdx])) {
+    expandable = true
+    quoteLines[lastIdx] = quoteLines[lastIdx].replace(/\|\|\s*$/, '')
+  }
+  const body = quoteLines.join('\n')
+  if (quoteLines.length >= EXPANDABLE_QUOTE_MIN_LINES || body.length >= EXPANDABLE_QUOTE_MIN_CHARS) {
+    expandable = true
+  }
+  return { body, expandable, nextIndex: i }
 }
 
 /**
@@ -300,10 +398,14 @@ function makeHoldToken(kind, index) {
 function restoreHoldTokens(text, kind, holds) {
   const re = new RegExp(`${HOLD_MARK}${kind}(\\d+):${HOLD_END}`, 'g')
   // 嵌套 hold 时需多轮展开（外层还原后内层 token 才出现在主串）
+  // 下标越界的 token 原样保留：内层转换器不得把外层 details/围栏占位吃成空串
   let prev
   do {
     prev = text
-    text = text.replace(re, (_, idx) => holds[Number(idx)] ?? '')
+    text = text.replace(re, (m, idx) => {
+      const i = Number(idx)
+      return i in holds ? (holds[i] ?? '') : m
+    })
   } while (text !== prev)
   return text
 }
@@ -826,8 +928,12 @@ export function markdownToRichHtml(md) {
  * @param {string} text 文本段落
  * @returns {string} 渲染后的 HTML
  */
-export function richConvertTextPart(text) {
+export function richConvertTextPart(text, opts = {}) {
   if (!text.trim()) return ''
+  const insideQuote = !!opts.insideQuote
+
+  const extracted = extractDetailsRaw(text)
+  let t = extracted.md
 
   const holds = []
   function hold(html) {
@@ -835,8 +941,6 @@ export function richConvertTextPart(text) {
     holds.push(html)
     return makeHoldToken('B', i)
   }
-
-  let t = text
 
   // 提取并保护围栏代码块，支持零个或多个前置转义斜杠及三个或多个反引号，代码块内不进行任何 markdown 解析
   t = t.replace(/(?:\\*`){3,}(\w*)\n([\s\S]*?)(?:\\*`){3,}/g, (_, lang, code) => {
@@ -846,6 +950,10 @@ export function richConvertTextPart(text) {
     }
     return hold(`<pre><code>${escapeHtml(code)}</code></pre>`)
   })
+
+  const detailsHolds = convertExtractedDetails(extracted.detailsRaw, extracted.fenceHolds, (d) =>
+    convertDetailsToRichHtml(d, opts)
+  )
 
   const lines = t.split('\n')
   const outputLines = []
@@ -897,16 +1005,13 @@ export function richConvertTextPart(text) {
       continue
     }
 
-    // 引用块: > 引用内容 (合并连续的引用行)
-    if (/^>\s?/.test(line)) {
+    // 引用块: > / **> … || → <blockquote> 或 <blockquote expandable>
+    if (!insideQuote && /^(?:\*\*)?>\s?/.test(line)) {
       flushBlocks()
-      const quoteLines = []
-      while (i < lines.length && /^>\s?/.test(lines[i])) {
-        quoteLines.push(lines[i].replace(/^>\s?/, ''))
-        i++
-      }
-      const content = richConvertTextPart(quoteLines.join('\n'))
-      outputLines.push(`<blockquote>${content}</blockquote>`)
+      const q = consumeQuoteBlock(lines, i)
+      i = q.nextIndex
+      const content = richConvertTextPart(q.body, { ...opts, insideQuote: true })
+      outputLines.push(`<blockquote${q.expandable ? ' expandable' : ''}>${content}</blockquote>`)
       continue
     }
 
@@ -954,8 +1059,9 @@ export function richConvertTextPart(text) {
   }
   flushBlocks()
 
-  // 拼接并还原代码块等占位符
+  // 拼接并还原 details / 代码块占位符
   let result = outputLines.join('\n').replace(/\n{3,}/g, '\n\n')
+  result = restoreHoldTokens(result, 'DT', detailsHolds)
   result = restoreHoldTokens(result, 'B', holds)
   return cleanUnsupportedHtmlTagsAfterEscape(result)
 }
@@ -990,14 +1096,20 @@ export function buildListFallbackHtml(md, opts) {
 }
 
 /**
- * 整篇 Markdown 转为 Telegram 标准 sendMessage 支持的安全 HTML (清除 table/details/标题/列表标签)
+ * 整篇 Markdown 转为 Telegram 标准 sendMessage 支持的安全 HTML
+ * （表格/标题/列表降级；长引用与 `<details>` → `<blockquote expandable>`）
  * @param {string} md Markdown 原文
  * @returns {string} 转换后的安全 HTML
  */
 export function markdownToTelegramHtmlSafe(md, opts = {}) {
   if (!md.trim()) return ''
   const planStyle = !!opts?.planStyle
-  md = normalizeDetailsFold(md)
+  const insideQuote = !!opts.insideQuote
+  const extracted = extractDetailsRaw(md)
+  md = extracted.md
+  const detailsHolds = convertExtractedDetails(extracted.detailsRaw, extracted.fenceHolds, (d) =>
+    convertDetailsToSafeHtml(d, opts)
+  )
   const lines = md.split('\n')
   const output = []
   let i = 0
@@ -1005,6 +1117,12 @@ export function markdownToTelegramHtmlSafe(md, opts = {}) {
   while (i < lines.length) {
     let line = lines[i]
     const trimmedLine = line.trim()
+
+    if (line.includes(HOLD_MARK)) {
+      output.push(line)
+      i++
+      continue
+    }
 
     // 升级版围栏代码块正则：支持可选斜杠前缀的反引号组连续出现 3 次及以上
     const codeBlockMatch = trimmedLine.match(/^(?:\\*`){3,}(\w*)/)
@@ -1046,15 +1164,12 @@ export function markdownToTelegramHtmlSafe(md, opts = {}) {
       continue
     }
 
-    // 引用块 -> <blockquote>
-    if (/^>\s?/.test(line)) {
-      const quoteLines = []
-      while (i < lines.length && /^>\s?/.test(lines[i])) {
-        quoteLines.push(lines[i].replace(/^>\s?/, ''))
-        i++
-      }
-      const content = markdownToTelegramHtmlSafe(quoteLines.join('\n'), opts)
-      output.push(`<blockquote>${content}</blockquote>`)
+    // 引用块 -> <blockquote> / 长引用或 **>…|| → <blockquote expandable>
+    if (!insideQuote && /^(?:\*\*)?>\s?/.test(line)) {
+      const q = consumeQuoteBlock(lines, i)
+      i = q.nextIndex
+      const content = markdownToTelegramHtmlSafe(q.body, { ...opts, insideQuote: true })
+      output.push(`<blockquote${q.expandable ? ' expandable' : ''}>${content}</blockquote>`)
       continue
     }
 
@@ -1132,7 +1247,8 @@ export function markdownToTelegramHtmlSafe(md, opts = {}) {
     i++
   }
 
-  const compiled = output.join('\n').replace(/\n{3,}/g, '\n\n')
+  let compiled = output.join('\n').replace(/\n{3,}/g, '\n\n')
+  compiled = restoreHoldTokens(compiled, 'DT', detailsHolds)
   return cleanUnsupportedHtmlTagsAfterEscape(compiled)
 }
 
@@ -1161,8 +1277,7 @@ export function planTelegramSend(text: string, opts: { rawHtml?: boolean } = {})
 
 export function renderTelegramHtml(md: string): string {
   if (!md) return ''
-  let t = normalizeDetailsFold(md)
-  t = normalizeModelHtmlBreaks(t)
+  let t = normalizeModelHtmlBreaks(md)
   t = normalizeModelDefinitionLists(t)
   t = normalizeLooseMarkdownTables(t)
   if (hasTable(t)) {
