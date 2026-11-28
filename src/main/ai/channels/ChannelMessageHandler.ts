@@ -812,7 +812,7 @@ export class ChannelMessageHandler {
           if (contextLine) statusLines.push(contextLine)
           if (adapter.channelType === 'telegram') {
             const richOn = isTelegramRichTablesEnabled(adapter.channelId)
-            statusLines.push(`• <b>表格</b>: ${richOn ? '🟢 富文本 HTML 表' : '⚪ 列表 HTML（默认）'}`)
+            statusLines.push(`• <b>表格</b>: ${richOn ? '富文本 HTML 表' : '列表 HTML（默认）'}`)
           }
           await adapter.sendMessage(command.chatId, statusLines.join('\n'), {
             ...replyOpts,
@@ -856,9 +856,9 @@ export class ChannelMessageHandler {
             setTelegramRichTablesEnabled(adapter.channelId, next)
           }
           const on = mode === 'status' ? cur : next
-          const label = on ? '🟢 <b>开</b> — 表格走 Telegram 富文本' : '⚪ <b>关</b>（默认）— 表格走列表 HTML'
+          const label = on ? '<b>开</b> — 表格走 Telegram 富文本' : '<b>关</b>（默认）— 表格走列表 HTML'
           const verb = mode === 'status' ? '当前' : mode === 'toggle' ? '已切换为' : '已设为'
-          await adapter.sendMessage(command.chatId, `📐 <b>表格富文本</b> ${verb}\n\n${label}`, {
+          await adapter.sendMessage(command.chatId, `📐 <b>表格样式</b> ${verb}\n\n${label}`, {
             ...replyOpts,
             parseMode: 'html'
           })

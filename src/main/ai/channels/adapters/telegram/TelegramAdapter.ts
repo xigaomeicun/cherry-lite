@@ -436,7 +436,7 @@ class TelegramAdapter extends ChannelAdapter {
         { command: 'status', description: '📊 查看当前状态' },
         { command: 'rename', description: '✏️ 命名当前会话' },
         { command: 'compact', description: '🗜️ 压缩会话记忆' },
-        { command: 'rich', description: '📐 表格：切换富文本显示' },
+        { command: 'rich', description: '📐 切换表格样式' },
         { command: 'reboot', description: '🧿 重启樱桃服务' }
       ])
       .catch((err) => this.log.warn(`setMyCommands failed: ${describeTelegramError(err)}`))

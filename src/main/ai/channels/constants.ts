@@ -7,7 +7,7 @@ export const SLASH_COMMANDS = [
   { name: 'status', description: '📊 查看当前状态' },
   { name: 'rename', description: '✏️ 命名当前会话' },
   { name: 'compact', description: '🗜️ 压缩会话记忆' },
-  { name: 'rich', description: '📐 表格：切换富文本显示' },
+  { name: 'rich', description: '📐 切换表格样式' },
   { name: 'reboot', description: '🧿 重启樱桃服务' }
 ] as const
 
