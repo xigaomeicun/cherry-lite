@@ -174,6 +174,15 @@ describe('expandable quotes and details', () => {
     expect(hasTables).toBe(true)
     expect(html).toContain('<table bordered striped>')
   })
+
+  it('shifts rich headings down 3 levels (#→h4, ###+→h6)', () => {
+    const { html } = markdownToRichHtml('# 一\n\n## 二\n\n### 三\n\n###### 六')
+    expect(html).toContain('<h4>一</h4>')
+    expect(html).toContain('<h5>二</h5>')
+    expect(html).toContain('<h6>三</h6>')
+    expect(html).toContain('<h6>六</h6>')
+    expect(html).not.toMatch(/<h[123]>/)
+  })
 })
 
 describe('planTelegramSend', () => {

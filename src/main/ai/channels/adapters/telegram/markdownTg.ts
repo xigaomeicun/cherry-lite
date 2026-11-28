@@ -994,11 +994,11 @@ export function richConvertTextPart(text, opts = {}) {
       continue
     }
 
-    // 标题行: # 标题 -> <h1> 等 HTML 标签
+    // 标题行: # 标题 -> 整体降 3 级（#→h4, ##→h5, ###+→h6），避免 Telegram h1~h3 过大
     const headerMatch = line.match(/^(#{1,6})\s+(.+)$/)
     if (headerMatch) {
       flushBlocks()
-      const level = headerMatch[1].length
+      const level = Math.min(6, headerMatch[1].length + 3)
       const content = escapeInline(headerMatch[2])
       outputLines.push(`<h${level}>${content}</h${level}>`)
       i++
