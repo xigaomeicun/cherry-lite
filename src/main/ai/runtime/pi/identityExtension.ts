@@ -14,9 +14,10 @@ export function createPiIdentityExtension(agentDataPath: string): ExtensionFacto
       event.systemPromptOptions.sectionSources.agent_identity = { kind: 'memory-files', resources }
 
       const rendered = event.systemPrompt
-      if (typeof rendered !== 'string' || rendered.length === 0) return
+      if (typeof rendered !== 'string' || rendered.length === 0) return undefined
       const sanitized = sanitizePiGeminiIdentity(rendered)
       if (sanitized !== rendered) return { systemPrompt: sanitized }
+      return undefined
     })
   }
 }
