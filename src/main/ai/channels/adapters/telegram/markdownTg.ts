@@ -257,7 +257,7 @@ function convertDetailsToSafeHtml(d, opts) {
 
 function convertDetailsToRichHtml(d, opts) {
   const title = escapeHtml(detailsTitle(d))
-  const inner = richConvertTextPart(d.body || '', { ...opts, insideQuote: true })
+  const inner = richConvertTextPart(d.body || '', opts)
   const openAttr = d.open ? ' open' : ''
   return `<details${openAttr}><summary>${title}</summary>\n${inner}\n</details>`
 }
@@ -533,7 +533,7 @@ export function tableToHtmlTable({ headers, rows }) {
       return `<tr>${cells}</tr>`
     })
     .join('')
-  return `<table><tr>${headerCells}</tr>${bodyRows}</table>`
+  return `<table bordered striped><tr>${headerCells}</tr>${bodyRows}</table>`
 }
 
 /**

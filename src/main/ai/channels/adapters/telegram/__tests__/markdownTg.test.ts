@@ -162,6 +162,18 @@ describe('expandable quotes and details', () => {
     expect(html).toContain('<summary>折叠</summary>')
     expect(html).toContain('<b>粗</b>')
   })
+
+  it('keeps blockquotes inside rich details', () => {
+    const { html } = markdownToRichHtml('<details><summary>折</summary>\n\n> 引用行\n</details>')
+    expect(html).toMatch(/<details>/)
+    expect(html).toMatch(/<blockquote>/)
+  })
+
+  it('renders rich HTML tables with bordered striped', () => {
+    const { html, hasTables } = markdownToRichHtml('| A | B |\n|---|---|\n| 1 | 2 |')
+    expect(hasTables).toBe(true)
+    expect(html).toContain('<table bordered striped>')
+  })
 })
 
 describe('planTelegramSend', () => {
