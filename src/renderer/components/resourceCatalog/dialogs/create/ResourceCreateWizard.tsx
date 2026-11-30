@@ -10,6 +10,7 @@ import { useIsCherryCloudModelSelectable } from '@renderer/hooks/cherryCloud/use
 import { useDefaultModel, useModels } from '@renderer/hooks/useModel'
 import { useProviderById } from '@renderer/hooks/useProvider'
 import { AGENT_RUNTIME_CAPABILITIES } from '@shared/ai/agentRuntimeCapabilities'
+import { KNOWLEDGE_ENABLED } from '@shared/ai/knowledgeEnabled'
 import type { UniqueModelId } from '@shared/data/types/model'
 
 import {
@@ -180,7 +181,9 @@ export function ResourceCreateWizard({
     const basic = { id: 'basic' as const, label: t('library.config.dialogs.create.step.basic') }
     const systemPrompt = { id: 'system-prompt' as const, label: t('library.config.prompt.label') }
     const knowledge = { id: 'knowledge' as const, label: t('library.config.dialogs.create.step.knowledge') }
-    if (kind === 'assistant') return [basic, systemPrompt, knowledge]
+    if (kind === 'assistant') {
+      return [basic, systemPrompt, ...(KNOWLEDGE_ENABLED ? [knowledge] : [])]
+    }
 
     const capability = { id: 'capability' as const, label: t('library.config.dialogs.create.step.capability') }
     const caps = AGENT_RUNTIME_CAPABILITIES[agentType]

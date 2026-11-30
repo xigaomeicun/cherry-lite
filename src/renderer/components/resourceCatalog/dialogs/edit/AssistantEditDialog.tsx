@@ -43,6 +43,7 @@ import {
   diffAssistantSaveIntent,
   initialAssistantFormState
 } from '@renderer/utils/resourceCatalog'
+import { KNOWLEDGE_ENABLED } from '@shared/ai/knowledgeEnabled'
 import { AGENT_PROMPT } from '@shared/ai/prompts'
 import { DEFAULT_ASSISTANT_SETTINGS, MAX_TOOL_CALLS, MIN_TOOL_CALLS } from '@shared/data/types/assistant'
 import {
@@ -250,7 +251,9 @@ function AssistantEditDialogContent({
         label: t('library.config.dialogs.edit.tools_tab'),
         children: [
           { id: 'tools.builtin', label: t('settings.skills.tabs.builtin') },
-          { id: 'tools.knowledge', label: t('library.config.dialogs.edit.knowledge_tab') },
+          ...(KNOWLEDGE_ENABLED
+            ? [{ id: 'tools.knowledge' as const, label: t('library.config.dialogs.edit.knowledge_tab') }]
+            : []),
           { id: 'tools.mcp', label: t('library.config.agent.section.tools.tab.mcp') }
         ]
       }

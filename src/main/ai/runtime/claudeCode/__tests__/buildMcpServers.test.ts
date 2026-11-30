@@ -1,3 +1,5 @@
+vi.mock('@shared/ai/knowledgeEnabled', () => ({ KNOWLEDGE_ENABLED: true }))
+
 import type * as NodeFs from 'node:fs'
 import { resolve as resolvePath } from 'node:path'
 import path from 'node:path'

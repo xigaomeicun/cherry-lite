@@ -79,6 +79,7 @@ import {
 } from '@renderer/utils/input'
 import type { ComposerAttachment } from '@renderer/utils/message/composerAttachment'
 import { resolveReasoningEffortForModel } from '@renderer/utils/model'
+import { KNOWLEDGE_ENABLED } from '@shared/ai/knowledgeEnabled'
 import type { ComposerQueuedMessagePayload } from '@shared/ai/transport'
 import type { AgentEntity } from '@shared/data/types/agent'
 import type { KnowledgeBase } from '@shared/data/types/knowledge'
@@ -666,10 +667,11 @@ const AgentComposerInner = ({
     rootPanelVisible ||
     skillsPanelVisible
   const knowledgeBasesDataEnabled =
-    selectedKnowledgeBases.length > 0 ||
-    getAgentComposerTokenIds(draftTokens, 'knowledge').size > 0 ||
-    rootPanelVisible ||
-    knowledgeBasePanelVisible
+    KNOWLEDGE_ENABLED &&
+    (selectedKnowledgeBases.length > 0 ||
+      getAgentComposerTokenIds(draftTokens, 'knowledge').size > 0 ||
+      rootPanelVisible ||
+      knowledgeBasePanelVisible)
   const {
     skills: availableSkills,
     loading: isAvailableSkillsLoading,

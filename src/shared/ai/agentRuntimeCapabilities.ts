@@ -9,6 +9,7 @@ import { parseUniqueModelId } from '@shared/data/types/model'
 import type { Provider } from '@shared/data/types/provider'
 import { isGatewayRoutableModel } from '@shared/utils/model'
 
+import { KNOWLEDGE_ENABLED } from './knowledgeEnabled'
 import type { SlashCommand } from './slashCommands'
 
 export interface AgentRuntimeCapabilities {
@@ -76,7 +77,7 @@ const PI_CAPABILITIES = {
   permissionModes: ALL_PERMISSION_MODES.filter((mode) => mode !== 'plan'),
   modelTiers: false,
   heartbeat: true,
-  knowledgeBases: true,
+  knowledgeBases: KNOWLEDGE_ENABLED,
   // Native Pi MCP tools retain Cherry's approval gate.
   mcp: true,
   skills: true,
@@ -109,7 +110,7 @@ export const AGENT_RUNTIME_CAPABILITIES = {
     permissionModes: ALL_PERMISSION_MODES,
     modelTiers: true,
     heartbeat: true,
-    knowledgeBases: true,
+    knowledgeBases: KNOWLEDGE_ENABLED,
     mcp: true,
     skills: true,
     claudeRegistryTools: true,

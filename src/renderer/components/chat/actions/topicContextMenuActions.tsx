@@ -24,6 +24,7 @@ import type { ResolvedAction } from '@renderer/components/chat/actions/actionTyp
 import SidebarShortcutIcon from '@renderer/components/icons/SidebarShortcutIcon'
 import { OpenInNewWindowIcon } from '@renderer/components/icons/WindowIcons'
 import type { Topic } from '@renderer/types/topic'
+import { KNOWLEDGE_ENABLED } from '@shared/ai/knowledgeEnabled'
 import type { TopicTabPosition } from '@shared/data/preference/preferenceTypes'
 
 export type TopicExportMenuOptions = Record<
@@ -392,7 +393,8 @@ topicActionRegistry.registerAction({
   icon: () => <Database size={14} />,
   group: 'share',
   order: 60,
-  surface: 'menu'
+  surface: 'menu',
+  availability: () => ({ visible: KNOWLEDGE_ENABLED })
 })
 
 topicActionRegistry.registerAction({

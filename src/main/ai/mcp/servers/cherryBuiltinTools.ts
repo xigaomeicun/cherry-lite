@@ -55,6 +55,7 @@ import {
   webFetchInputSchema,
   webSearchInputSchema
 } from '@shared/ai/builtinTools'
+import { KNOWLEDGE_ENABLED } from '@shared/ai/knowledgeEnabled'
 
 import { type AutonomyToolsContext, registerAutonomyTools } from './cherryAutonomyTools'
 import { registerCliTools } from './cherryCliTools'
@@ -123,7 +124,7 @@ function registerBuiltinTools(server: McpServer): void {
 export function createCherryToolsServer(options: CherryToolsOptions): McpServer {
   const server = new McpServer({ name: 'cherry-tools', version: '1.0.0' })
   registerBuiltinTools(server)
-  registerKnowledgeTools(server, options)
+  if (KNOWLEDGE_ENABLED) registerKnowledgeTools(server, options)
   registerAutonomyTools(server, options)
   registerCliTools(server)
   registerDocumentTools(server, options)

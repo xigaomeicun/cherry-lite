@@ -1,3 +1,4 @@
+vi.mock('@shared/ai/knowledgeEnabled', () => ({ KNOWLEDGE_ENABLED: true }))
 vi.mock('@renderer/components/cherryCloud/CherryCloudModelSelector', async () => {
   const selector = await import('@renderer/components/ModelSelector')
   return {

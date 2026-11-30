@@ -1,3 +1,4 @@
+vi.mock('@shared/ai/knowledgeEnabled', () => ({ KNOWLEDGE_ENABLED: true }))
 vi.mock('@renderer/hooks/cherryCloud/useIsCherryCloudModelSelectable', () => ({
   useIsCherryCloudModelSelectable: () => () => true
 }))

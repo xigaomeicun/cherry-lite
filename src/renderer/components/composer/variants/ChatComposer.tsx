@@ -65,6 +65,7 @@ import {
   isOpenAIWebSearchModel,
   resolveReasoningEffortForModel
 } from '@renderer/utils/model'
+import { KNOWLEDGE_ENABLED } from '@shared/ai/knowledgeEnabled'
 import type { ComposerChatTarget, ComposerQueuedMessagePayload } from '@shared/ai/transport'
 import type { KnowledgeBase } from '@shared/data/types/knowledge'
 import type { CherryMessagePart } from '@shared/data/types/message'
@@ -486,11 +487,12 @@ const ChatComposerInner = ({
     quickPanel?.isVisible && quickPanel.symbol === ComposerPanelSymbol.KnowledgeBase
   )
   const knowledgeBasesDataEnabled =
-    selectedKnowledgeBases.length > 0 ||
-    getComposerTokenIds(draftTokens ?? [], 'knowledge').size > 0 ||
-    Boolean(editingMessageForCurrentTopic) ||
-    rootPanelVisible ||
-    knowledgeBasePanelVisible
+    KNOWLEDGE_ENABLED &&
+    (selectedKnowledgeBases.length > 0 ||
+      getComposerTokenIds(draftTokens ?? [], 'knowledge').size > 0 ||
+      Boolean(editingMessageForCurrentTopic) ||
+      rootPanelVisible ||
+      knowledgeBasePanelVisible)
   const { bases: allKnowledgeBases, isLoading: isKnowledgeBasesLoading } = useKnowledgeBases({
     enabled: knowledgeBasesDataEnabled
   })

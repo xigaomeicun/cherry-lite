@@ -60,6 +60,7 @@ import {
   CLAUDE_TOOL_CATEGORIES,
   type ClaudeToolCategory
 } from '@shared/ai/claudecode/toolRegistry'
+import { KNOWLEDGE_ENABLED } from '@shared/ai/knowledgeEnabled'
 import { AGENT_PROMPT } from '@shared/ai/prompts'
 import { LEGACY_DSH_TOOL_PREFIX } from '@shared/ai/retiredAgentRuntime'
 import type { UpdateAgentDto } from '@shared/data/api/schemas/agents'
@@ -326,7 +327,9 @@ function AgentEditDialogContent({
     [form]
   )
   const { updateAgent } = useAgentMutationsById(resource.id)
-  const { bases: knowledgeBases, isLoading: knowledgeBasesLoading } = useKnowledgeBases()
+  const { bases: knowledgeBases, isLoading: knowledgeBasesLoading } = useKnowledgeBases({
+    enabled: KNOWLEDGE_ENABLED
+  })
   const availableKnowledgeBaseIds = useMemo(() => new Set(knowledgeBases.map((base) => base.id)), [knowledgeBases])
   const {
     skills,
@@ -1170,7 +1173,7 @@ function AgentToolsFields({
   const builtinSections = useMemo(() => {
     const tools = caps
       .builtinTools(platform)
-      .filter((tool) => !caps.knowledgeBases || hasKnowledgeScope || !CLAUDE_KNOWLEDGE_TOOL_NAMES.has(tool.id))
+      .filter((tool) => !CLAUDE_KNOWLEDGE_TOOL_NAMES.has(tool.id) || (caps.knowledgeBases && hasKnowledgeScope))
     return CLAUDE_TOOL_CATEGORIES.map((category) => ({
       category,
       label: t(CATEGORY_LABEL_KEYS[category], CATEGORY_LABEL_FALLBACKS[category]),
