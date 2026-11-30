@@ -205,6 +205,17 @@ describe('CodeCliService', () => {
     )
   })
 
+  it('uninstalls owned skills when the bundled template was pruned', async () => {
+    const fs = (await import('node:fs')).default
+    vi.mocked(fs.existsSync).mockReturnValue(false)
+    const { codeCliService } = await loadModules()
+
+    await codeCliService._doAllReady()
+
+    expect(skillServiceMock.syncBuiltinSkill).not.toHaveBeenCalled()
+    expect(skillServiceMock.uninstallBuiltinSkill).toHaveBeenCalledWith('code-mate-codex', 'code-cli:openai-codex')
+  })
+
   describe('CLI skill lifecycle', () => {
     it('installs the bundled skill only after the CLI install succeeds', async () => {
       const fs = (await import('node:fs')).default

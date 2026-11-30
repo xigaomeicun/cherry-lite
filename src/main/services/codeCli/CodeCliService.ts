@@ -155,7 +155,8 @@ export class CodeCliService extends BaseService {
       preset.skillFolderName
     )
     if (!fs.existsSync(sourcePath)) {
-      logger.debug('Skipping absent pruned Code CLI skill', { cliTool: preset.id, sourcePath })
+      logger.debug('Uninstalling pruned Code CLI skill', { cliTool: preset.id, sourcePath })
+      await skillService.uninstallBuiltinSkill(preset.skillFolderName, preset.skillNamespace)
       return
     }
     await skillService.syncBuiltinSkill(preset.skillFolderName, sourcePath, app.getVersion(), preset.skillNamespace)
