@@ -1,3 +1,5 @@
+vi.mock('@shared/ai/promptsEnabled', () => ({ PROMPTS_ENABLED: true }))
+
 import { act, render, screen, waitFor } from '@testing-library/react'
 import type * as LucideReact from 'lucide-react'
 import { Globe2, Settings2 } from 'lucide-react'

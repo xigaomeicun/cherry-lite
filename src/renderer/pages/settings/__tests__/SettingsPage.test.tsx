@@ -69,6 +69,7 @@ vi.mock('react-i18next', () => ({
         'agent.settings.toolsMcp.mcp.tab': 'MCP',
         'selection.name': '划词助手',
         'settings.appearance.title': '外观',
+        'settings.browser.title': '浏览器',
         'settings.voice.title': '语音',
         'settings.channels.title': '频道',
         'settings.dependencies.title': '环境依赖',
@@ -134,10 +135,11 @@ describe('SettingsPage', () => {
     expect(navigateMock).toHaveBeenCalledWith({ to: '/settings/local-models' })
   })
 
-  it('does not list Voice in the settings menu', () => {
+  it('does not list Voice or Prompts in the settings menu', () => {
     render(<SettingsPage />)
 
     expect(screen.queryByRole('button', { name: '语音' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '提示词' })).not.toBeInTheDocument()
   })
 
   it('no longer lists document processing or OCR and keeps dependencies in the system group', () => {
@@ -155,7 +157,7 @@ describe('SettingsPage', () => {
     expect(navigateMock).toHaveBeenCalledWith({ to: '/settings/dependencies' })
   })
 
-  it('places Skills below MCP and prompt management directly below Skills', () => {
+  it('places Skills below MCP and Browser directly below Skills', () => {
     render(<SettingsPage />)
 
     const mcpItem = screen.getByText('MCP').closest('button')
@@ -166,10 +168,10 @@ describe('SettingsPage', () => {
     fireEvent.click(skillsItem)
     expect(navigateMock).toHaveBeenCalledWith({ to: '/settings/skills' })
 
-    const promptsItem = screen.getByRole('button', { name: '提示词' })
-    expect(skillsItem.nextElementSibling).toBe(promptsItem)
-    fireEvent.click(promptsItem)
-    expect(navigateMock).toHaveBeenCalledWith({ to: '/settings/prompts' })
+    const browserItem = screen.getByRole('button', { name: '浏览器' })
+    expect(skillsItem.nextElementSibling).toBe(browserItem)
+    fireEvent.click(browserItem)
+    expect(navigateMock).toHaveBeenCalledWith({ to: '/settings/browser' })
   })
 
   it('lists channels, scheduled tasks and shortcuts at the end of the tools group, with no efficiency group', () => {

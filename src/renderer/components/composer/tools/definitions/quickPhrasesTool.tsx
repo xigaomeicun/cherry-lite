@@ -1,12 +1,14 @@
 import { QuickPhrasesToolRuntime } from '@renderer/components/composer/tools/components/QuickPhrasesButton'
 import { QUICK_PHRASES_TOOLBAR_MANIFEST } from '@renderer/components/composer/tools/toolbarManifests'
 import { defineTool, TopicType } from '@renderer/components/composer/tools/types'
+import { PROMPTS_ENABLED } from '@shared/ai/promptsEnabled'
 
 const quickPhrasesTool = defineTool({
   key: 'quick_phrases',
   label: QUICK_PHRASES_TOOLBAR_MANIFEST.label,
 
   visibleInScopes: QUICK_PHRASES_TOOLBAR_MANIFEST.visibleInScopes,
+  condition: () => PROMPTS_ENABLED,
 
   dependencies: {
     actions: ['onTextChange'] as const

@@ -20,6 +20,7 @@ import { checkEntityImageSize, prepareEntityImageBytes } from '@renderer/utils/i
 import type { Assistant } from '@shared/data/types/assistant'
 
 vi.mock('@shared/ai/knowledgeEnabled', () => ({ KNOWLEDGE_ENABLED: true }))
+vi.mock('@shared/ai/promptsEnabled', () => ({ PROMPTS_ENABLED: true }))
 vi.mock('@renderer/utils/image', () => ({ checkEntityImageSize: vi.fn(() => null), prepareEntityImageBytes: vi.fn() }))
 vi.mock('@renderer/components/EmojiPicker/emojiSupport', () => ({
   detectEmojiSupportLevel: async () => 15,

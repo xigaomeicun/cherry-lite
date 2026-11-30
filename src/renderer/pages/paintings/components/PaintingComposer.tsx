@@ -33,6 +33,7 @@ import type { QuickPanelInputAdapter } from '@renderer/components/QuickPanel'
 import { usePreference } from '@renderer/data/hooks/usePreference'
 import { useModels } from '@renderer/hooks/useModel'
 import { FILE_TYPE } from '@renderer/types/file'
+import { PROMPTS_ENABLED } from '@shared/ai/promptsEnabled'
 import type { Model } from '@shared/data/types/model'
 import { imageExts } from '@shared/utils/file'
 import { isEditImageModel } from '@shared/utils/model'
@@ -366,38 +367,43 @@ const PaintingComposerInner: FC<PaintingComposerInnerProps> = ({
                   onConfigChange={onConfigChange}
                   onGenerateRandomSeed={onGenerateRandomSeed}
                 />
-                <Tooltip content={t('settings.prompts.title')}>
-                  <Button
-                    ref={(element) => {
-                      if (element) presetInputAdapter.current = inputAdapter
-                    }}
-                    data-ui="paintings.prompt-presets.action.open"
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    className={cn(COMPOSER_SELECTOR_BUTTON_CLASS, iconOnly && COMPOSER_ICON_ONLY_SELECTOR_BUTTON_CLASS)}
-                    aria-label={t('settings.prompts.title')}
-                    aria-haspopup="dialog"
-                    aria-expanded={presetsOpen}
-                    onClick={() => {
-                      restorePresetFocus.current = false
-                      setPresetsOpen(true)
-                    }}>
-                    <BookOpen className="size-4" />
-                    <span
-                      data-ui="part:prompt-presets-label"
-                      className={cn(iconOnly && COMPOSER_ICON_ONLY_LABEL_CLASS)}>
-                      {t('settings.prompts.title')}
-                    </span>
-                  </Button>
-                </Tooltip>
+                {PROMPTS_ENABLED && (
+                  <Tooltip content={t('settings.prompts.title')}>
+                    <Button
+                      ref={(element) => {
+                        if (element) presetInputAdapter.current = inputAdapter
+                      }}
+                      data-ui="paintings.prompt-presets.action.open"
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className={cn(
+                        COMPOSER_SELECTOR_BUTTON_CLASS,
+                        iconOnly && COMPOSER_ICON_ONLY_SELECTOR_BUTTON_CLASS
+                      )}
+                      aria-label={t('settings.prompts.title')}
+                      aria-haspopup="dialog"
+                      aria-expanded={presetsOpen}
+                      onClick={() => {
+                        restorePresetFocus.current = false
+                        setPresetsOpen(true)
+                      }}>
+                      <BookOpen className="size-4" />
+                      <span
+                        data-ui="part:prompt-presets-label"
+                        className={cn(iconOnly && COMPOSER_ICON_ONLY_LABEL_CLASS)}>
+                        {t('settings.prompts.title')}
+                      </span>
+                    </Button>
+                  </Tooltip>
+                )}
               </>
             )}
           />
         )}
       />
       <PaintingPromptPresetsDialog
-        open={presetsOpen}
+        open={PROMPTS_ENABLED && presetsOpen}
         onOpenChange={setPresetsOpen}
         onApply={(content) => {
           restorePresetFocus.current = true

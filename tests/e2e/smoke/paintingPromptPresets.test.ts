@@ -58,7 +58,6 @@ async function prepare(page: Page) {
   await selectSidebarApp(page, 'Paintings')
   const view = uiLocator(page, 'paintings.view').filter({ visible: true })
   await expect(view).toBeVisible()
-  await expect(entry(view)).toBeVisible()
   return { view, seeded }
 }
 
@@ -125,9 +124,16 @@ async function expectDraft(view: Locator, text: string) {
   await expect(uiLocator(view, 'chat.composer.action.pause')).toHaveCount(0)
 }
 
+test('hides the prompt-library entry in lite', async ({ mainWindow: page }) => {
+  test.setTimeout(120000)
+  const { view } = await prepare(page)
+  await expect(entry(view)).toHaveCount(0)
+})
+
 test('discovers the labelled entry and inserts a global preset without generating', async ({
   mainWindow: page
 }, testInfo) => {
+  test.skip(true, 'Lite hides the prompt library')
   test.setTimeout(120000)
   const { view, seeded } = await prepare(page)
   const label = part(entry(view), 'prompt-presets-label')

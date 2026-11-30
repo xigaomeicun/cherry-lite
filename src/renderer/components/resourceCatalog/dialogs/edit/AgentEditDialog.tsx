@@ -62,6 +62,7 @@ import {
 } from '@shared/ai/claudecode/toolRegistry'
 import { KNOWLEDGE_ENABLED } from '@shared/ai/knowledgeEnabled'
 import { AGENT_PROMPT } from '@shared/ai/prompts'
+import { PROMPTS_ENABLED } from '@shared/ai/promptsEnabled'
 import { LEGACY_DSH_TOOL_PREFIX } from '@shared/ai/retiredAgentRuntime'
 import type { UpdateAgentDto } from '@shared/data/api/schemas/agents'
 import type { AgentType } from '@shared/data/types/agent'
@@ -359,7 +360,7 @@ function AgentEditDialogContent({
     () => [
       { id: 'basic', label: t('library.config.dialogs.edit.basic_tab') },
       { id: 'prompt', label: t('library.config.dialogs.edit.prompt_tab') },
-      { id: 'prompts', label: t('settings.prompts.binding.tabTitle') },
+      ...(PROMPTS_ENABLED ? [{ id: 'prompts' as const, label: t('settings.prompts.binding.tabTitle') }] : []),
       { id: 'memory', label: t('agent.memory.button') },
       {
         id: 'tools',
@@ -611,14 +612,16 @@ function AgentEditDialogContent({
           className="m-0 flex h-full min-h-0 flex-col">
           <AgentPromptField form={form} modelName={promptModelName ?? null} portalContainer={dialogContentElement} />
         </TabsContent>
-        <TabsContent value="prompts" forceMount hidden={activeTab !== 'prompts'} className="m-0">
-          <PromptBindingTab
-            enabled={open && activeTab === 'prompts'}
-            target={{ type: 'agent', id: resource.id }}
-            onManageGlobal={() => closeBeforeAction(() => openSettingsTab('/settings/prompts'))}
-            portalContainer={dialogContentElement}
-          />
-        </TabsContent>
+        {PROMPTS_ENABLED && (
+          <TabsContent value="prompts" forceMount hidden={activeTab !== 'prompts'} className="m-0">
+            <PromptBindingTab
+              enabled={open && activeTab === 'prompts'}
+              target={{ type: 'agent', id: resource.id }}
+              onManageGlobal={() => closeBeforeAction(() => openSettingsTab('/settings/prompts'))}
+              portalContainer={dialogContentElement}
+            />
+          </TabsContent>
+        )}
         {isToolTab(activeTab) ? (
           <TabsContent value={activeTab} forceMount className="m-0">
             <AgentToolsFields

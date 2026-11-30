@@ -10,6 +10,8 @@ describe('settings menu edition', () => {
     const { settingsMenu } = await import('@renderer/components/settingsMenu')
 
     expect(settingsMenu.some(({ route }) => route === '/settings/profile')).toBe(false)
+    expect(settingsMenu.some(({ route }) => route === '/settings/prompts')).toBe(false)
+    expect(settingsMenu.some(({ route }) => route === '/settings/voice')).toBe(false)
     expect(settingsMenu[0].route).toBe('/settings/provider')
   })
 })

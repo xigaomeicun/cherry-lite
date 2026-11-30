@@ -45,6 +45,7 @@ import {
 } from '@renderer/utils/resourceCatalog'
 import { KNOWLEDGE_ENABLED } from '@shared/ai/knowledgeEnabled'
 import { AGENT_PROMPT } from '@shared/ai/prompts'
+import { PROMPTS_ENABLED } from '@shared/ai/promptsEnabled'
 import { DEFAULT_ASSISTANT_SETTINGS, MAX_TOOL_CALLS, MIN_TOOL_CALLS } from '@shared/data/types/assistant'
 import {
   MAX_COMPRESS_THRESHOLD_PERCENT,
@@ -245,7 +246,7 @@ function AssistantEditDialogContent({
       { id: 'basic', label: t('library.config.dialogs.edit.basic_tab') },
       { id: 'advanced', label: t('library.config.agent.model_config') },
       { id: 'prompt', label: t('library.config.dialogs.edit.prompt_tab') },
-      { id: 'prompts', label: t('settings.prompts.binding.tabTitle') },
+      ...(PROMPTS_ENABLED ? [{ id: 'prompts' as const, label: t('settings.prompts.binding.tabTitle') }] : []),
       {
         id: 'tools',
         label: t('library.config.dialogs.edit.tools_tab'),
@@ -431,14 +432,16 @@ function AssistantEditDialogContent({
             portalContainer={dialogContentElement}
           />
         </TabsContent>
-        <TabsContent value="prompts" forceMount hidden={activeTab !== 'prompts'} className="m-0">
-          <PromptBindingTab
-            enabled={open && activeTab === 'prompts'}
-            target={{ type: 'assistant', id: resource.id }}
-            onManageGlobal={() => closeBeforeAction(() => openSettingsTab('/settings/prompts'))}
-            portalContainer={dialogContentElement}
-          />
-        </TabsContent>
+        {PROMPTS_ENABLED && (
+          <TabsContent value="prompts" forceMount hidden={activeTab !== 'prompts'} className="m-0">
+            <PromptBindingTab
+              enabled={open && activeTab === 'prompts'}
+              target={{ type: 'assistant', id: resource.id }}
+              onManageGlobal={() => closeBeforeAction(() => openSettingsTab('/settings/prompts'))}
+              portalContainer={dialogContentElement}
+            />
+          </TabsContent>
+        )}
         {isAssistantToolTab(activeTab) ? (
           <TabsContent value={activeTab} forceMount className="m-0">
             {activeTab === 'tools.builtin' ? (
