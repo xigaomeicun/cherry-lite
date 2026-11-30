@@ -18,7 +18,11 @@ import { agentSessionMessageService as messages } from '@data/services/AgentSess
 import { agentSessionService } from '@data/services/AgentSessionService'
 import { loggerService } from '@logger'
 import { ensureAgentDataDirectory } from '@main/ai/agents/agentDataDirectory'
-import { resolveAgentCapabilities, resolveMountedMcpServers } from '@main/ai/agents/builtin/builtinAgentCapabilities'
+import {
+  COMPUTER_USE_ENABLED,
+  resolveAgentCapabilities,
+  resolveMountedMcpServers
+} from '@main/ai/agents/builtin/builtinAgentCapabilities'
 import { ChildThreadProjection } from '@main/ai/agentSession/ChildThreadProjection'
 import {
   prepareNativeSubmission,
@@ -186,7 +190,7 @@ export class PiRuntimeConnection implements AgentRuntimeConnection {
     })
     const mountedServers = resolveMountedMcpServers(agent, {
       browserEnabled: application.get('PreferenceService').get('app.browser.agent_control.enabled'),
-      computerUseEnabled: application.get('PreferenceService').get('app.computer_use.agent_control.enabled'),
+      computerUseEnabled: COMPUTER_USE_ENABLED,
       channelLinked: linkedChannel !== null
     })
     const mountedPolicies = listBuiltinToolPolicies({ mountedServers })

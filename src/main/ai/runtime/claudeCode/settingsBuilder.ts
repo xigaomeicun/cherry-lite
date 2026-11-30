@@ -19,6 +19,7 @@ import { agentService } from '@data/services/AgentService'
 import { loggerService } from '@logger'
 import { ensureAgentDataDirectory } from '@main/ai/agents/agentDataDirectory'
 import {
+  COMPUTER_USE_ENABLED,
   resolveAgentCapabilities,
   resolveAutomationAccess,
   resolveMountedMcpServers
@@ -185,7 +186,7 @@ export async function buildClaudeCodeSessionSettings(
   const capabilities = resolveAgentCapabilities(agent)
   const mountedServers = resolveMountedMcpServers(agent, {
     browserEnabled: application.get('PreferenceService').get('app.browser.agent_control.enabled'),
-    computerUseEnabled: application.get('PreferenceService').get('app.computer_use.agent_control.enabled'),
+    computerUseEnabled: COMPUTER_USE_ENABLED,
     channelLinked: linkedChannelSnapshot !== null
   })
 
@@ -422,7 +423,7 @@ export async function buildSkillWhitelist(
     const access = resolveAutomationAccess(agent, {
       channelLinked,
       browserEnabled: application.get('PreferenceService').get('app.browser.agent_control.enabled'),
-      computerUseEnabled: application.get('PreferenceService').get('app.computer_use.agent_control.enabled')
+      computerUseEnabled: COMPUTER_USE_ENABLED
     })
     const enabledNames = installedSkills
       .filter((skill) => skill.isEnabled && isAutomationSkillAvailable(skill, access))

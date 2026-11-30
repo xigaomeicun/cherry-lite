@@ -6,7 +6,7 @@ import { agentSessionService } from '@data/services/AgentSessionService'
 import { mcpServerService } from '@data/services/McpServerService'
 import { modelService } from '@data/services/ModelService'
 import { providerService } from '@data/services/ProviderService'
-import { resolveAutomationAccess } from '@main/ai/agents/builtin/builtinAgentCapabilities'
+import { COMPUTER_USE_ENABLED, resolveAutomationAccess } from '@main/ai/agents/builtin/builtinAgentCapabilities'
 import { buildMcpInstructionsContext } from '@main/ai/mcp/serverInstructions'
 import {
   type McpServerSnapshotMap,
@@ -87,7 +87,7 @@ export async function capturePiConnectionSnapshot(
   const access = resolveAutomationAccess(agent, {
     channelLinked: linkedChannel !== null,
     browserEnabled: application.get('PreferenceService').get('app.browser.agent_control.enabled'),
-    computerUseEnabled: application.get('PreferenceService').get('app.computer_use.agent_control.enabled')
+    computerUseEnabled: COMPUTER_USE_ENABLED
   })
   const enabledSkills = skills.filter((skill) => skill.isEnabled && isAutomationSkillAvailable(skill, access))
   const mcpServerSnapshots = new Map<string, ReturnType<typeof mcpServerService.findByIdOrName>>()
@@ -125,7 +125,7 @@ export async function capturePiConnectionSnapshot(
           linkedChannel,
           notificationContext,
           browserEnabled: application.get('PreferenceService').get('app.browser.agent_control.enabled'),
-          computerUseEnabled: application.get('PreferenceService').get('app.computer_use.agent_control.enabled'),
+          computerUseEnabled: COMPUTER_USE_ENABLED,
           knowledgeBaseIds: resolveKnowledgeBaseScope(agent.knowledgeBaseIds, selectedKnowledgeBaseIds),
           effectiveLanguage,
           gateway: gatewayCredentialsFingerprint()

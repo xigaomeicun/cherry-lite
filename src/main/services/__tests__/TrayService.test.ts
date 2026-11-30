@@ -33,13 +33,7 @@ vi.mock('electron', () => ({
 
 vi.mock('@application', () => ({
   application: {
-    get: vi.fn((name: string) =>
-      name === 'PreferenceService'
-        ? { get: mocks.preferenceGet }
-        : name === 'ComputerUseService'
-          ? { getControls: () => [], onControlsChanged: () => ({ dispose() {} }) }
-          : {}
-    )
+    get: vi.fn((name: string) => (name === 'PreferenceService' ? { get: mocks.preferenceGet } : {}))
   }
 }))
 

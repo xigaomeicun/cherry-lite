@@ -10,7 +10,6 @@
  */
 
 import { createHash } from 'node:crypto'
-import { createRequire } from 'node:module'
 import os from 'node:os'
 import path from 'node:path'
 
@@ -119,22 +118,6 @@ export function buildPathRegistry() {
     'feature.remote_access.identity_file': path.join(appUserDataRuntime, 'remote-identity.enc'),
     // Plaintext fallback (0600) used only when no OS key store is available
     'feature.remote_access.plain_identity_file': path.join(appUserDataRuntime, 'remote-identity.key'),
-
-    get 'feature.computer_use.runtime'() {
-      const name =
-        process.platform === 'darwin'
-          ? 'Cherry Computer Use.app'
-          : process.platform === 'win32'
-            ? 'open-computer-use.exe'
-            : 'open-computer-use'
-      if (app.isPackaged) return path.join(appExtraResources, 'computer-use', name)
-      // Resolve on demand so an absent optional native package cannot prevent application startup.
-      const sdkEntry = createRequire(path.join(app.getAppPath(), 'package.json')).resolve('@cherrystudio/computer-use')
-      const nativeManifest = createRequire(sdkEntry).resolve(
-        `@cherrystudio/computer-use-${process.platform}-${process.arch}/package.json`
-      )
-      return path.join(path.dirname(nativeManifest), 'runtime', name)
-    },
 
     // Provider registry data (models.json, providers.json, etc.)
     'feature.provider_registry.data': app.isPackaged
@@ -460,7 +443,6 @@ const NO_ENSURE = [
   'feature.backup.restore.session',
   'app.database.migrations',
   'feature.provider_registry.data',
-  'feature.computer_use.runtime',
   'feature.pdfjs.cmaps',
   'feature.pdfjs.standard_fonts',
   'feature.webview.preload_file',

@@ -5,6 +5,7 @@ import { application } from '@application'
 import type { AiPlugin } from '@cherrystudio/ai-core'
 import { projectRuntimeReasoning, providerRegistryService } from '@data/services/ProviderRegistryService'
 import { loggerService } from '@logger'
+import { COMPUTER_USE_ENABLED } from '@main/ai/agents/builtin/builtinAgentCapabilities'
 import { resolveRequestedMaxOutputTokens } from '@main/ai/contextBuild/resolveOutputReservation'
 import { buildMcpInstructionsContext } from '@main/ai/mcp/serverInstructions'
 import { collectMcpToolResources } from '@main/ai/messages/mcpToolResources'
@@ -417,12 +418,7 @@ async function resolveRequestToolSignals(
       assistant.settings.enableBrowser !== false &&
       application.get('PreferenceService').get('app.browser.agent_control.enabled')
     ),
-    computerUseEnabled: Boolean(
-      request.conversation.topicId &&
-      assistant &&
-      request.contextOwner !== 'caller' &&
-      application.get('PreferenceService').get('app.computer_use.agent_control.enabled')
-    ),
+    computerUseEnabled: COMPUTER_USE_ENABLED,
     hasAnyKnowledgeBase: resolveHasAnyKnowledgeBase()
   }
 }

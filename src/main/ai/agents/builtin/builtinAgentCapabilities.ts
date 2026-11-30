@@ -18,6 +18,9 @@ import { BUILTIN_AGENT_ROLE, type BuiltinAgentRole } from '@shared/ai/builtinAge
 import { COMPUTER_USE_TOOL_GROUP } from '@shared/ai/computerUseTools'
 import { AGENT_TYPES, type AgentEntity, type AgentType } from '@shared/data/api/schemas/agents'
 
+/** Lite does not ship Computer Use. Preference key stays in schema for existing DBs. */
+export const COMPUTER_USE_ENABLED = false
+
 /**
  * Two independent axes, not one field per call site: what the Agent lets in from the user's side,
  * and what it may reach on the host's side.

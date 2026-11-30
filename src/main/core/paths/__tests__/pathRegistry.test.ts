@@ -1,4 +1,4 @@
-import { accessSync, constants, existsSync, readFileSync, statSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
@@ -42,38 +42,6 @@ afterEach(() => {
 })
 
 describe('buildPathRegistry', () => {
-  it('uses the installed native Computer Use runtime without a manual development binary', () => {
-    getAppPathMock.mockReturnValue(path.resolve(import.meta.dirname, '../../../../..'))
-    const runtime = buildPathRegistry()['feature.computer_use.runtime']
-    const executable = process.platform === 'darwin' ? path.join(runtime, 'Contents/MacOS/OpenComputerUse') : runtime
-
-    expect(statSync(executable).isFile()).toBe(true)
-    expect(() => accessSync(executable, process.platform === 'win32' ? constants.F_OK : constants.X_OK)).not.toThrow()
-    expect(shouldAutoEnsure('feature.computer_use.runtime')).toBe(false)
-  })
-
-  it('does not require optional Computer Use packages until the feature is used', () => {
-    const registry = buildPathRegistry()
-    expect(registry['app.root']).toBe('/mock/app')
-    expect(() => registry['feature.computer_use.runtime']).toThrow()
-  })
-
-  it.each([
-    ['darwin', 'Cherry Computer Use.app'],
-    ['win32', 'open-computer-use.exe'],
-    ['linux', 'open-computer-use']
-  ])('reads the packaged %s Computer Use runtime from extraResources', (platform, name) => {
-    packagedState.value = true
-    vi.stubGlobal(
-      'process',
-      Object.defineProperties(Object.create(process), {
-        platform: { value: platform },
-        resourcesPath: { value: '/mock/resources' }
-      })
-    )
-    expect(buildPathRegistry()['feature.computer_use.runtime']).toBe(path.join('/mock/resources', 'computer-use', name))
-  })
-
   it.each(['darwin', 'win32', 'linux'] as const)(
     'locates the %s addon in target-specific unpackable resources',
     (platform) => {
