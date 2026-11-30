@@ -3,6 +3,8 @@ import userEvent from '@testing-library/user-event'
 import { type RefObject, useRef, useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+vi.mock('@shared/ai/voiceEnabled', () => ({ VOICE_ENABLED: true }))
+
 import { toast } from '@renderer/services/toast'
 import { VoiceTargetManager } from '@renderer/services/voice/VoiceTargetManager'
 

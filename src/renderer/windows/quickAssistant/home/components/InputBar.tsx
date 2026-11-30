@@ -9,6 +9,7 @@ import { openSettingsTab } from '@renderer/services/mainWindowNavigation'
 import { toast } from '@renderer/services/toast'
 import { dictationService, voiceTargetManager } from '@renderer/services/voice'
 import type { DictationErrorCategory, DictationPhase } from '@renderer/services/voice'
+import { VOICE_ENABLED } from '@shared/ai/voiceEnabled'
 import type { Model } from '@shared/data/types/model'
 
 const errorTranslationKeys: Partial<Record<DictationErrorCategory, string>> = {
@@ -123,13 +124,13 @@ const InputBar = ({
         onChange={handleChange}
         className="placeholder:text-muted-foreground h-auto rounded-none border-0 bg-transparent px-0 py-0 text-lg shadow-none [-webkit-app-region:no-drag] focus-visible:border-transparent focus-visible:ring-0 dark:bg-transparent"
       />
-      {dictationStatus && (
+      {VOICE_ENABLED && dictationStatus && (
         <span role="status" className="text-muted-foreground text-xs">
           {dictationStatus}
           {dictationError && `: ${dictationError}`}
         </span>
       )}
-      {dictation.phase === 'idle' && dictationTargetId && (
+      {VOICE_ENABLED && dictation.phase === 'idle' && dictationTargetId && (
         <Button
           type="button"
           variant="ghost"
@@ -140,7 +141,7 @@ const InputBar = ({
           <Mic className="size-4" />
         </Button>
       )}
-      {dictation.phase === 'recording' && (
+      {VOICE_ENABLED && dictation.phase === 'recording' && (
         <>
           <Button
             type="button"
@@ -160,7 +161,7 @@ const InputBar = ({
           </Button>
         </>
       )}
-      {['starting', 'stopping', 'transcribing'].includes(dictation.phase) && (
+      {VOICE_ENABLED && ['starting', 'stopping', 'transcribing'].includes(dictation.phase) && (
         <>
           <LoaderCircle aria-hidden className="text-muted-foreground size-4 animate-spin" />
           <Button
@@ -173,7 +174,7 @@ const InputBar = ({
           </Button>
         </>
       )}
-      {(dictation.phase === 'failed' || dictation.phase === 'recorded') && (
+      {VOICE_ENABLED && (dictation.phase === 'failed' || dictation.phase === 'recorded') && (
         <>
           {dictation.phase === 'recorded' && (
             <Button type="button" variant="ghost" size="sm" onClick={() => void dictationService.transcribeRecording()}>
@@ -205,7 +206,7 @@ const InputBar = ({
           )}
         </>
       )}
-      {dictation.phase === 'recovery' && (
+      {VOICE_ENABLED && dictation.phase === 'recovery' && (
         <>
           <Button
             type="button"

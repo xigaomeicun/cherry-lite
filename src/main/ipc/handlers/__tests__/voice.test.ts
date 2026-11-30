@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+vi.mock('@shared/ai/voiceEnabled', () => ({ VOICE_ENABLED: true }))
+
 import { IpcRouter } from '@main/ipc/IpcRouter'
 import { APPLE_ASR_MODEL_ID, TranscriptionLanguageSource } from '@shared/ai/localVoice'
 import type { InternalFileEntry } from '@shared/data/types/file'

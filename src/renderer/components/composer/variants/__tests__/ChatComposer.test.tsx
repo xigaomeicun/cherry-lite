@@ -7,6 +7,8 @@ import { Children, isValidElement, type ComponentType, type ReactElement, type R
 import type * as ReactI18nextModule from 'react-i18next'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+vi.mock('@shared/ai/voiceEnabled', () => ({ VOICE_ENABLED: true }))
+
 import { cacheService } from '@data/CacheService'
 import { MessageEditingProvider, useMessageEditing } from '@renderer/components/chat/editing/MessageEditingContext'
 import type * as ModelSpeedControlModule from '@renderer/components/ModelSpeedControl'

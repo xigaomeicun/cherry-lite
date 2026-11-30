@@ -5,6 +5,8 @@ import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+vi.mock('@shared/ai/voiceEnabled', () => ({ VOICE_ENABLED: true }))
+
 import { TabIdContext } from '@renderer/hooks/tab'
 import i18n from '@renderer/i18n/resolver'
 import { dictationService, voiceService, voiceTargetManager } from '@renderer/services/voice'

@@ -49,13 +49,10 @@ describe('macOS signing policy', () => {
     }
   })
 
-  it('packages the native helper as code in Contents/Helpers', () => {
+  it('does not package the native speech helper', () => {
     const builder = parse(readFileSync(path.join(projectRoot, 'electron-builder.yml'), 'utf8'))
 
-    expect(builder.mac.extraFiles).toContainEqual({
-      from: 'native/system-speech/dist/native/darwin-${arch}/cherry-system-speech',
-      to: 'Helpers/cherry-system-speech'
-    })
+    expect(JSON.stringify(builder.mac.extraFiles ?? [])).not.toContain('cherry-system-speech')
     expect(JSON.stringify(builder.mac.extraResources ?? [])).not.toContain('cherry-system-speech')
   })
 

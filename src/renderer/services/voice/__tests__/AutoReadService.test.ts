@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+vi.mock('@shared/ai/voiceEnabled', () => ({ VOICE_ENABLED: true }))
+
 import type { CherryUIMessage } from '@shared/data/types/message'
 
 import { AutoReadService } from '../AutoReadService'

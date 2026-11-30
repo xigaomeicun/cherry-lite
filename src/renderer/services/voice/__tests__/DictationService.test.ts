@@ -1,5 +1,7 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, type Mock, vi } from 'vitest'
 
+vi.mock('@shared/ai/voiceEnabled', () => ({ VOICE_ENABLED: true }))
+
 import { APPLE_ASR_MODEL_ID, FUNASR_MODEL_ID, TranscriptionLanguageSource } from '@shared/ai/localVoice'
 
 import { DictationService } from '../DictationService'

@@ -4,6 +4,8 @@ import { createInstance } from 'i18next'
 import { useMemo } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+vi.mock('@shared/ai/voiceEnabled', () => ({ VOICE_ENABLED: true }))
+
 import { ComposerToolRuntimeProvider, useComposerToolDispatch } from '@renderer/components/composer/ComposerToolRuntime'
 import type { ComposerToolLauncher } from '@renderer/components/composer/toolLauncher'
 import { getComposerToolbarManifestsForScope } from '@renderer/components/composer/tools/toolbarManifests'

@@ -4,6 +4,8 @@ import i18n from 'i18next'
 import { type MutableRefObject, useImperativeHandle, useRef } from 'react'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
+vi.mock('@shared/ai/voiceEnabled', () => ({ VOICE_ENABLED: true }))
+
 import { VoiceTargetManager } from '@renderer/services/voice/VoiceTargetManager'
 
 vi.unmock('@cherrystudio/ui')

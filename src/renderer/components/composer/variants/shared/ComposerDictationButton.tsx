@@ -6,10 +6,16 @@ import { BarVisualizer, Button, Tooltip } from '@cherrystudio/ui'
 import { useComposerToolLauncherController } from '@renderer/components/composer/ComposerToolRuntime'
 import type { QuickPanelInputAdapter } from '@renderer/components/QuickPanel'
 import { dictationService } from '@renderer/services/voice'
+import { VOICE_ENABLED } from '@shared/ai/voiceEnabled'
 
 import { COMPOSER_SEND_ACCESSORY_BUTTON_CLASS } from './ComposerControlScaffolding'
 
 export function ComposerDictationButton({ inputAdapter }: { inputAdapter?: QuickPanelInputAdapter }) {
+  if (!VOICE_ENABLED) return null
+  return <ComposerDictationButtonRuntime inputAdapter={inputAdapter} />
+}
+
+function ComposerDictationButtonRuntime({ inputAdapter }: { inputAdapter?: QuickPanelInputAdapter }) {
   const { t } = useTranslation()
   const { getLaunchers, dispatchLauncher } = useComposerToolLauncherController()
   const launcher = getLaunchers('root-panel').find((item) => item.id === 'dictation')

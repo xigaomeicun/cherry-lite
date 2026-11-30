@@ -7,6 +7,8 @@ import { createInstance } from 'i18next'
 import { Activity } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+vi.mock('@shared/ai/voiceEnabled', () => ({ VOICE_ENABLED: true }))
+
 import { getToastUtilities, ToastViewport } from '@cherrystudio/ui/components/primitives/toast'
 import {
   readAskUserQuestionDraftCache,

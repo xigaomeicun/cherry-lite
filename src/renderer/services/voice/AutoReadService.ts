@@ -2,6 +2,7 @@ import i18n from '@renderer/i18n/resolver'
 import { toast } from '@renderer/services/toast'
 import { getTextFromParts } from '@renderer/utils/message/partsHelpers'
 import { SpeechInputKind, SpeechOutputKind } from '@shared/ai/voice'
+import { VOICE_ENABLED } from '@shared/ai/voiceEnabled'
 import type { CherryUIMessage } from '@shared/data/types/message'
 import type { VoiceErrorReason } from '@shared/ipc/errors/voice'
 
@@ -113,6 +114,7 @@ export class AutoReadService {
   }
 
   update(input: Omit<AutoReadCompletion, 'isAbort' | 'isError'>): void {
+    if (!VOICE_ENABLED) return
     const key = `auto-read:${input.message.id}:${input.attemptId}`
     if (this.#completionKeys.has(key)) return
     if (!input.enabled || this.#enabled === false || input.eligible === false || input.message.role !== 'assistant') {
@@ -230,6 +232,7 @@ export class AutoReadService {
 
   async consume(input: AutoReadCompletion): Promise<AutoReadResult> {
     const key = `auto-read:${input.message.id}:${input.attemptId}`
+    if (!VOICE_ENABLED) return { status: 'skipped', key, reason: 'disabled' }
     const record = this.#streams.get(key)
     if (record && !record.final) {
       if (input.isAbort || input.isError || !input.enabled || input.eligible === false) {

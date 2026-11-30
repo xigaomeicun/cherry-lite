@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+vi.mock('@shared/ai/voiceEnabled', () => ({ VOICE_ENABLED: true }))
+
 import { QWEN3_ASR_MODEL_ID } from '@shared/ai/localVoice'
 import type { TranscriptRevision } from '@shared/ai/voice'
 

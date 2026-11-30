@@ -1,4 +1,5 @@
 import { loggerService } from '@logger'
+import { VOICE_ENABLED } from '@shared/ai/voiceEnabled'
 import type { VoiceErrorReason } from '@shared/ipc/errors/voice'
 import type { VoicePlaybackState } from '@shared/ipc/schemas/voice'
 import type { InputFor } from '@shared/ipc/types'
@@ -217,6 +218,7 @@ export class SpeechPlaybackService {
   }
 
   async start(input: SpeechPlaybackStartInput): Promise<SpeechPlaybackStartResult> {
+    if (!VOICE_ENABLED) throw new VoiceDomainError('unsupported')
     if (input.signal?.aborted) throw new VoiceDomainError('aborted')
     const plan = this.planText(input.text, {
       trigger: input.trigger,

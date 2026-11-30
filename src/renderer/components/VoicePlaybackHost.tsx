@@ -1,10 +1,11 @@
 import { AudioLines, Pause, Play, RotateCcw, Square, X } from 'lucide-react'
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { BarVisualizer, Button, Tooltip } from '@cherrystudio/ui'
 import { toast } from '@renderer/services/toast'
 import { speechPlaybackService, VoiceDomainError, voiceService } from '@renderer/services/voice'
+import { VOICE_ENABLED } from '@shared/ai/voiceEnabled'
 import type { VoicePlaybackControl, VoiceSessionPhase } from '@shared/ipc/schemas/voice'
 
 export interface VoicePlaybackBarProps {
@@ -121,7 +122,12 @@ export function VoicePlaybackBar({
   )
 }
 
-export function VoicePlaybackHost(): React.ReactElement | null {
+export function VoicePlaybackHost(): ReactElement | null {
+  if (!VOICE_ENABLED) return null
+  return <VoicePlaybackHostRuntime />
+}
+
+function VoicePlaybackHostRuntime(): ReactElement | null {
   const { t } = useTranslation()
   const state = useSyncExternalStore(voiceService.subscribe, voiceService.getSnapshot, voiceService.getSnapshot)
   const playback = useSyncExternalStore(

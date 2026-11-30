@@ -35,6 +35,7 @@ import { formatErrorMessageWithPrefix } from '@renderer/utils/error'
 import { removeTrailingDoubleSpaces } from '@renderer/utils/markdownLight'
 import { createComposerRichClipboardContentFromParts } from '@renderer/utils/message/composerClipboard'
 import { getTranslationFromParts, hasTextParts } from '@renderer/utils/message/partsHelpers'
+import { VOICE_ENABLED } from '@shared/ai/voiceEnabled'
 import type { CherryMessagePart } from '@shared/data/types/message'
 import type { TranslateLanguage } from '@shared/data/types/translate'
 
@@ -370,7 +371,8 @@ registerToolbarAction({
   label: ({ t }) => t('chat.message.read_aloud.label'),
   icon: <Volume2 className="size-4.5" strokeWidth={1.75} />,
   availability: ({ isAssistantMessage, isProcessing, message, messageParts }) => {
-    const visible = isAssistantMessage && message.status === 'success' && !isProcessing && hasTextParts(messageParts)
+    const visible =
+      VOICE_ENABLED && isAssistantMessage && message.status === 'success' && !isProcessing && hasTextParts(messageParts)
     return { visible, enabled: visible }
   }
 })

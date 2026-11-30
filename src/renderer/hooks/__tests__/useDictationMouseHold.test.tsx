@@ -2,6 +2,8 @@ import { MockUsePreferenceUtils } from '@test-mocks/renderer/usePreference'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+vi.mock('@shared/ai/voiceEnabled', () => ({ VOICE_ENABLED: true }))
+
 import { useDictationMouseHold } from '@renderer/hooks/useDictationMouseHold'
 import { dictationService, voiceService, voiceTargetManager } from '@renderer/services/voice'
 

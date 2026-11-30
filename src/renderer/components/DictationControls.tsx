@@ -1,11 +1,12 @@
 import { Copy, CornerDownLeft, Mic, RotateCcw, Square, Trash2, X } from 'lucide-react'
-import { useSyncExternalStore } from 'react'
+import { useSyncExternalStore, type ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { BarVisualizer, Button, NormalTooltip } from '@cherrystudio/ui'
 import { openSettingsTab } from '@renderer/services/mainWindowNavigation'
 import { dictationService, voiceTargetManager } from '@renderer/services/voice'
 import type { DictationErrorCategory, DictationPhase } from '@renderer/services/voice'
+import { VOICE_ENABLED } from '@shared/ai/voiceEnabled'
 
 const SETTINGS_RECOVERY_ERRORS = new Set<DictationErrorCategory>([
   'model_required',
@@ -26,7 +27,16 @@ const PHASE_KEYS: Record<Exclude<DictationPhase, 'idle'>, string> = {
   recovery: 'settings.voice.dictation.phase.recovery'
 }
 
-export function DictationControls({
+export function DictationControls(props: {
+  targetId: string
+  disabled: boolean
+  focusInput: () => void
+}): ReactElement | null {
+  if (!VOICE_ENABLED) return null
+  return <DictationControlsRuntime {...props} />
+}
+
+function DictationControlsRuntime({
   targetId,
   disabled,
   focusInput

@@ -181,27 +181,8 @@ const assertPrebuiltPackages = (platform, arch) => {
 exports.assertPrebuiltPackages = assertPrebuiltPackages
 exports.keepPackages = keepPackages
 
-function prepareSystemSpeechHelper(
-  context,
-  buildNativeHelper = require('../../native/system-speech/scripts/build-native.cjs').buildNativeHelper
-) {
-  const platform = platformToArch[context.packager.platform.name]
-  const arch = Arch[context.arch]
-  if (platform === 'darwin') {
-    buildNativeHelper(arch, platform)
-  } else if (platform === 'win32') {
-    const config = context.packager.config.win
-    const destination = 'system-speech/cherry-system-speech.exe'
-    const resources = (config.extraResources ?? []).filter((resource) => resource.to !== destination)
-    if (arch === 'x64') {
-      buildNativeHelper(arch, platform)
-      resources.push({
-        from: 'native/system-speech/dist/native/win32-x64/cherry-system-speech.exe',
-        to: destination
-      })
-    }
-    config.extraResources = resources
-  }
+function prepareSystemSpeechHelper() {
+  // Lite does not ship the system-speech helper.
 }
 exports.prepareSystemSpeechHelper = prepareSystemSpeechHelper
 

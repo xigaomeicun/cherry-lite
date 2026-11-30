@@ -11,6 +11,7 @@ import { defineTool, type ToolRenderContext, TopicType } from '@renderer/compone
 import type { QuickPanelInputAdapter } from '@renderer/components/QuickPanel'
 import { openSettingsTab } from '@renderer/services/mainWindowNavigation'
 import { dictationService, type DictationErrorCategory, type DictationPhase } from '@renderer/services/voice'
+import { VOICE_ENABLED } from '@shared/ai/voiceEnabled'
 
 type DictationContext = ToolRenderContext<readonly [], readonly []>
 
@@ -242,6 +243,7 @@ const dictationTool = defineTool({
   key: 'dictation',
   label: DICTATION_TOOLBAR_MANIFEST.label,
   visibleInScopes: [TopicType.Chat, TopicType.Session, 'painting'],
+  condition: () => VOICE_ENABLED,
   availableWithoutModel: true,
   composer: {
     runtime: ({ context }) => <DictationComposerRuntime context={context} />

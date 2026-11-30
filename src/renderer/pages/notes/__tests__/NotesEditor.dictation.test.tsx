@@ -6,6 +6,8 @@ import i18n from 'i18next'
 import { useState } from 'react'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
+vi.mock('@shared/ai/voiceEnabled', () => ({ VOICE_ENABLED: true }))
+
 import type { CodeEditorHandles } from '@cherrystudio/ui'
 import type { RichEditorRef } from '@renderer/components/RichEditor/types'
 import { dictationService, voiceTargetManager } from '@renderer/services/voice'

@@ -134,12 +134,10 @@ describe('SettingsPage', () => {
     expect(navigateMock).toHaveBeenCalledWith({ to: '/settings/local-models' })
   })
 
-  it('exposes Voice as a searchable personal settings destination', () => {
+  it('does not list Voice in the settings menu', () => {
     render(<SettingsPage />)
 
-    fireEvent.click(screen.getByRole('button', { name: '语音' }))
-
-    expect(navigateMock).toHaveBeenCalledWith({ to: '/settings/voice' })
+    expect(screen.queryByRole('button', { name: '语音' })).not.toBeInTheDocument()
   })
 
   it('no longer lists document processing or OCR and keeps dependencies in the system group', () => {

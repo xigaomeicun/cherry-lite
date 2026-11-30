@@ -4,6 +4,8 @@ import userEvent from '@testing-library/user-event'
 import i18n from 'i18next'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
+vi.mock('@shared/ai/voiceEnabled', () => ({ VOICE_ENABLED: true }))
+
 import { VoiceDomainError } from '@renderer/services/voice'
 import type * as VoiceModule from '@renderer/services/voice'
 

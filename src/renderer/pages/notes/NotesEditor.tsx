@@ -15,6 +15,7 @@ import { useNotesSettings } from '@renderer/hooks/useNotesSettings'
 import { toast } from '@renderer/services/toast'
 import { readTextAloud, voiceTargetManager } from '@renderer/services/voice'
 import type { EditorView } from '@renderer/types/app'
+import { VOICE_ENABLED } from '@shared/ai/voiceEnabled'
 
 const logger = loggerService.withContext('NotesEditor')
 // Hides the toolbar button and the slash-menu entry only. Image *paste* stays enabled: notes have
@@ -294,14 +295,14 @@ const NotesEditor: FC<NotesEditorProps> = memo(
               {t('notes.characters')}: {tokenCount}
             </div>
             <div className="flex flex-wrap items-center justify-end gap-3 text-xs text-muted-foreground">
-              {voiceNoteId && (
+              {VOICE_ENABLED && voiceNoteId && (
                 <DictationControls
                   targetId={voiceTargetId}
                   disabled={readOnly || tmpViewMode === 'read' || !voiceEditorReady}
                   focusInput={focusCurrentEditor}
                 />
               )}
-              {voiceNoteId && (
+              {VOICE_ENABLED && voiceNoteId && (
                 <Button
                   ref={readButtonRef}
                   type="button"

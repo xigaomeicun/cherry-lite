@@ -2,6 +2,8 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { PropsWithChildren } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+vi.mock('@shared/ai/voiceEnabled', () => ({ VOICE_ENABLED: true }))
+
 import type * as CherryStudioUi from '@cherrystudio/ui'
 import type { ReadTextAloudInput } from '@renderer/services/voice/manualPlayback'
 import type { SelectionActionSession } from '@shared/types/selection'

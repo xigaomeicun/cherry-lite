@@ -24,41 +24,16 @@ const hostPlatform = process.platform === 'darwin' ? 'darwin' : process.platform
 const foreignPlatform = hostPlatform === 'darwin' ? 'win32' : 'darwin'
 
 describe('prepareSystemSpeechHelper', () => {
-  it('ships the x64 helper once and removes it before an ARM64 packaging pass', () => {
+  it('does not ship or compile the system-speech helper', () => {
     const config = parse(readFileSync('electron-builder.yml', 'utf8'))
-    const originalResources = [...config.win.extraResources]
+    const originalResources = [...(config.win.extraResources ?? [])]
     const context = { arch: Arch.x64, packager: { platform: { name: 'windows' }, config } }
     const build = vi.fn()
 
     prepareSystemSpeechHelper(context, build)
-    prepareSystemSpeechHelper(context, build)
-    expect(config.win.extraResources).toEqual([
-      ...originalResources,
-      {
-        from: 'native/system-speech/dist/native/win32-x64/cherry-system-speech.exe',
-        to: 'system-speech/cherry-system-speech.exe'
-      }
-    ])
-
-    context.arch = Arch.arm64
-    prepareSystemSpeechHelper(context, () => {
-      throw new Error('ARM64 must not build an x64 helper')
-    })
+    expect(build).not.toHaveBeenCalled()
     expect(config.win.extraResources).toEqual(originalResources)
-    expect(config.win.signtoolOptions.sign).toBe('scripts/packaging/win-sign.js')
-  })
-
-  it('fails an x64 package when native compilation fails', () => {
-    const config = parse(readFileSync('electron-builder.yml', 'utf8'))
-    const context = { arch: Arch.x64, packager: { platform: { name: 'windows' }, config } }
-    expect(() =>
-      prepareSystemSpeechHelper(context, () => {
-        throw new Error('native compilation failed')
-      })
-    ).toThrow('native compilation failed')
-    expect(config.win.extraResources.some((resource: { to: string }) => resource.to.startsWith('system-speech/'))).toBe(
-      false
-    )
+    expect(JSON.stringify(config.win.extraResources ?? [])).not.toContain('cherry-system-speech')
   })
 })
 

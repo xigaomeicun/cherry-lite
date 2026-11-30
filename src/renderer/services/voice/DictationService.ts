@@ -1,6 +1,7 @@
 import { loggerService } from '@logger'
 import { preferenceService } from '@renderer/data/PreferenceService'
 import type { TranscriptRevision, SpeechPcmChunk } from '@shared/ai/voice'
+import { VOICE_ENABLED } from '@shared/ai/voiceEnabled'
 import { voiceErrorCodes, type VoiceErrorReason } from '@shared/ipc/errors/voice'
 
 import { createAudioSpectrum, type AudioSpectrum } from './audioSpectrum'
@@ -232,6 +233,13 @@ export class DictationService {
   }
 
   startScoped(): DictationRun {
+    if (!VOICE_ENABLED) {
+      return {
+        result: Promise.resolve(),
+        stop: () => Promise.resolve(),
+        cancel: () => Promise.resolve()
+      }
+    }
     const target = this.targets.captureCurrent()
     const generation = ++this.generation
     const runToken = Symbol('dictation-run')

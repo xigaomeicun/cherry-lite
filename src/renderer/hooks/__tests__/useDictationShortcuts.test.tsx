@@ -3,6 +3,8 @@ import { act, fireEvent, render, screen } from '@testing-library/react'
 import type { KeyboardEventHandler } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest'
 
+vi.mock('@shared/ai/voiceEnabled', () => ({ VOICE_ENABLED: true }))
+
 import { CommandProvider } from '@renderer/components/command/CommandProvider'
 import { useCommandHandler } from '@renderer/hooks/command'
 import { useDictationShortcuts } from '@renderer/hooks/useDictationShortcuts'

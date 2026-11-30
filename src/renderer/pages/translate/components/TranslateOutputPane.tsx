@@ -8,6 +8,7 @@ import { loggerService } from '@logger'
 import { AppMarkdown } from '@renderer/components/markdown'
 import { toast } from '@renderer/services/toast'
 import { readTextAloud } from '@renderer/services/voice'
+import { VOICE_ENABLED } from '@shared/ai/voiceEnabled'
 
 import IconButton from './IconButton'
 
@@ -114,33 +115,35 @@ const TranslateOutputPane = ({
       </div>
       <div className="flex shrink-0 items-center px-3 py-4">
         {translatedContent && <span className="text-foreground-tertiary text-xs">{translatedContent.length}</span>}
-        <Button
-          ref={readButtonRef}
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          aria-label={t('chat.message.read_aloud.label')}
-          disabled={translating || !translatedContent.trim()}
-          className="ml-auto text-muted-foreground"
-          onClick={() => {
-            playbackRef.current?.abort()
-            const controller = new AbortController()
-            playbackRef.current = controller
-            void readTextAloud({
-              text: translatedContent,
-              mode: 'document',
-              sourceLabel: 'document',
-              sourceEntityId: 'translate-page-result',
-              signal: controller.signal,
-              isCurrent: () =>
-                mountedRef.current &&
-                !currentResultRef.current.translating &&
-                currentResultRef.current.translatedContent === translatedContent,
-              focusOnClose: () => readButtonRef.current?.focus()
-            })
-          }}>
-          <Volume2 className="size-4" />
-        </Button>
+        {VOICE_ENABLED ? (
+          <Button
+            ref={readButtonRef}
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label={t('chat.message.read_aloud.label')}
+            disabled={translating || !translatedContent.trim()}
+            className="ml-auto text-muted-foreground"
+            onClick={() => {
+              playbackRef.current?.abort()
+              const controller = new AbortController()
+              playbackRef.current = controller
+              void readTextAloud({
+                text: translatedContent,
+                mode: 'document',
+                sourceLabel: 'document',
+                sourceEntityId: 'translate-page-result',
+                signal: controller.signal,
+                isCurrent: () =>
+                  mountedRef.current &&
+                  !currentResultRef.current.translating &&
+                  currentResultRef.current.translatedContent === translatedContent,
+                focusOnClose: () => readButtonRef.current?.focus()
+              })
+            }}>
+            <Volume2 className="size-4" />
+          </Button>
+        ) : null}
         <IconButton
           size="sm"
           onClick={() => void copyImage()}

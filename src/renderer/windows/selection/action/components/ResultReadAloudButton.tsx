@@ -5,8 +5,14 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '@cherrystudio/ui'
 import { useIpcOn } from '@renderer/ipc'
 import { readTextAloud } from '@renderer/services/voice'
+import { VOICE_ENABLED } from '@shared/ai/voiceEnabled'
 
 export function ResultReadAloudButton({ text, sourceEntityId }: { text: string; sourceEntityId: string }) {
+  if (!VOICE_ENABLED) return null
+  return <ResultReadAloudButtonRuntime text={text} sourceEntityId={sourceEntityId} />
+}
+
+function ResultReadAloudButtonRuntime({ text, sourceEntityId }: { text: string; sourceEntityId: string }) {
   const { t } = useTranslation()
   const buttonRef = useRef<HTMLButtonElement>(null)
   const currentTextRef = useRef(text)

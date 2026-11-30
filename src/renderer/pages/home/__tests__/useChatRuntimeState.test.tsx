@@ -2,6 +2,8 @@ import { act, render } from '@testing-library/react'
 import { Activity, useMemo } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+vi.mock('@shared/ai/voiceEnabled', () => ({ VOICE_ENABLED: true }))
+
 import type { ExecutionFinishEvent } from '@renderer/hooks/useExecutionOverlay'
 import { AutoReadService } from '@renderer/services/voice/AutoReadService'
 import type { Topic } from '@renderer/types/topic'
