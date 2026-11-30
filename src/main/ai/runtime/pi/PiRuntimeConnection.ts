@@ -52,7 +52,7 @@ import {
 } from '@shared/ai/builtinTools'
 import { normalizePiDisabledToolId } from '@shared/ai/piBuiltinTools'
 import { LEGACY_DSH_TOOL_PREFIX } from '@shared/ai/retiredAgentRuntime'
-import { buildFunctionCallToolName } from '@shared/ai/tools/mcpToolName'
+import { buildFunctionCallToolName, expandPiDisabledMcpTools } from '@shared/ai/tools/mcpToolName'
 import { ErrorCode, isDataApiError } from '@shared/data/api/errors'
 import type { AgentPermissionMode } from '@shared/data/api/schemas/agents'
 import type { UniqueModelId } from '@shared/data/types/model'
@@ -77,6 +77,7 @@ import { createPiBehaviorHost } from './piBehaviorHost'
 import { PiChildTasks } from './PiChildTasks'
 import {
   capturePiConnectionSnapshot,
+  listMcpServersForDisabledExpansion,
   type PiConnectionSnapshot,
   PiInvalidConnectionSnapshotError
 } from './piConnectionSignature'
@@ -948,6 +949,10 @@ function normalizeDisabledTools(
     ids: [legacyDisabledToolId(tool.serverName, tool.toolName)],
     piName: buildPiMcpToolName(tool.serverName, tool.toolName)
   }))
+  const servers = listMcpServersForDisabledExpansion(snapshot)
+  for (const name of expandPiDisabledMcpTools([...disabled], servers, buildPiMcpToolName)) {
+    disabled.add(name)
+  }
   const catalog = application.get('McpCatalogService')
   for (const [namespace, server] of snapshot.mcpServerSnapshots) {
     if (!server) continue
@@ -961,12 +966,6 @@ function normalizeDisabledTools(
         nameAlias: legacyDisabledToolId(server.name, tool.name),
         piName
       })
-      if (
-        disabled.has(buildFunctionCallToolName(server.name, tool.name)) ||
-        disabled.has(`mcp__${server.id}__${tool.name}`)
-      ) {
-        disabled.add(piName)
-      }
     }
   }
   for (const id of unresolved) {

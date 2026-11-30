@@ -122,6 +122,7 @@ import {
   transitionAgentSessionRuntime,
   willAgentSessionRuntimeContinue
 } from './agentSessionRuntimeState'
+import { prepareTurnMessageWithTodoReminder, recordTurnTodoState } from './agentSessionTodoState'
 import { AgentSessionUsageAttribution } from './AgentSessionUsageAttribution'
 import { savedChildView } from './ChildThreadProjection'
 import { validateEditedInput } from './editInput'
@@ -699,7 +700,9 @@ export class AgentSessionRuntimeService extends BaseService {
 
   beginTurn(input: BeginAgentSessionTurnInput): AgentSessionRuntimeHandle {
     this.assertSessionWritable(input.sessionId)
-    const userMessage = input.userMessage ?? createSyntheticUserMessage(input.sessionId)
+    const userMessage = input.userMessage
+      ? prepareTurnMessageWithTodoReminder(input.sessionId, input.userMessage)
+      : createSyntheticUserMessage(input.sessionId)
     const messageSnapshot = input.messageSnapshot ? structuredClone(input.messageSnapshot) : undefined
     const existing = this.entries.get(input.sessionId)
     if (existing && this.runtimeStatus(existing) === 'active') throw new AgentSessionEditError('busy')
@@ -1235,6 +1238,7 @@ export class AgentSessionRuntimeService extends BaseService {
     const isRowRoll =
       entry.runtimeState.execution.kind === 'steer-transition' &&
       entry.runtimeState.execution.source.turn === completedTurn
+    recordTurnTodoState(sessionId, completedTurn.assistantMessageId)
     this.applyRuntimeStateEvent(entry, { type: 'turn-terminal', turn: completedTurn, status })
     this._onTurnTerminal.fire({
       sessionId,
@@ -3113,7 +3117,7 @@ export class AgentSessionRuntimeService extends BaseService {
     const liveAgent = agentService.getAgent(entry.agentId)
     const turn = createSessionTurn({
       taskIds: [pending.message.id],
-      userMessage: pending.message,
+      userMessage: prepareTurnMessageWithTodoReminder(entry.sessionId, pending.message),
       parentId: pending.message.id,
       systemReminder: pending.steer === true,
       modelId: entry.modelId,

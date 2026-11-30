@@ -23,6 +23,17 @@ import type * as ForkResourcesModule from '../fork/resources'
 
 vi.mock('../recoverSessionDeliveries', () => ({ recoverSessionDeliveries: vi.fn(() => new Set()) }))
 
+const todoMocks = vi.hoisted(() => ({
+  prepareTurnMessageWithTodoReminder: vi.fn((_sessionId: string, message: unknown) => message),
+  recordTurnTodoState: vi.fn()
+}))
+
+vi.mock('../agentSessionTodoState', () => ({
+  prepareTurnMessageWithTodoReminder: (...args: [string, unknown]) =>
+    todoMocks.prepareTurnMessageWithTodoReminder(...args),
+  recordTurnTodoState: (...args: [string, string]) => todoMocks.recordTurnTodoState(...args)
+}))
+
 const mocks = vi.hoisted(() => ({
   saveMessage: vi.fn(),
   replaceMessageParts: vi.fn(),
@@ -863,6 +874,23 @@ describe('AgentSessionRuntimeService', () => {
 
       expect(resolve).toHaveBeenCalledWith({ approved: false, reason: 'stream-ended' })
       expect(mocks.retireAbandonedApproval).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('unfinished todo host wiring', () => {
+    it('injects the reminder on a real user turn and records the list at terminal', () => {
+      const service = new AgentSessionRuntimeService()
+      const message = userMessage('user-1')
+      service.beginTurn({ ...baseTurnInput, userMessage: message })
+      expect(todoMocks.prepareTurnMessageWithTodoReminder).toHaveBeenCalledWith('session-1', message)
+      service.markTurnTerminal('session-1', 'success')
+      expect(todoMocks.recordTurnTodoState).toHaveBeenCalledWith('session-1', 'assistant-1')
+    })
+
+    it('does not inject the reminder on a synthetic turn', () => {
+      const service = new AgentSessionRuntimeService()
+      service.beginTurn(baseTurnInput)
+      expect(todoMocks.prepareTurnMessageWithTodoReminder).not.toHaveBeenCalled()
     })
   })
 

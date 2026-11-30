@@ -206,6 +206,44 @@ export function toWireServerName(serverName: string): string {
   return builtin ? `cherry-${builtin[1]}` : serverName
 }
 
+export type PiDisabledMcpServer = {
+  id: string
+  name: string
+  tools: readonly { name: string }[]
+}
+
+/** Pi wire names may hash on collision; the runtime supplies `buildPiMcpToolName`. */
+export type PiDisabledMcpWireName = (serverId: string, toolName: string, collides: boolean) => string
+
+/**
+ * Stored disabled MCP tools keep the server UUID so a rename does not drop the block.
+ * Expand UUID (and display-name) ids to the current Pi wire name before the runtime sees them.
+ */
+export function expandPiDisabledMcpTools(
+  disabledTools: readonly string[],
+  servers: readonly PiDisabledMcpServer[],
+  toPiName: PiDisabledMcpWireName
+): string[] {
+  const disabled = new Set(disabledTools)
+  const expanded = new Set(disabled)
+  for (const server of servers) {
+    const names = server.tools.map((tool) => toPiName(server.id, tool.name, false))
+    for (const tool of server.tools) {
+      const name = toPiName(server.id, tool.name, false)
+      const piName = toPiName(server.id, tool.name, names.indexOf(name) !== names.lastIndexOf(name))
+      const wireServer = toWireServerName(server.name)
+      if (
+        disabled.has(buildFunctionCallToolName(server.name, tool.name)) ||
+        disabled.has(buildFunctionCallToolName(wireServer, tool.name)) ||
+        disabled.has(`mcp__${server.id}__${tool.name}`)
+      ) {
+        expanded.add(piName)
+      }
+    }
+  }
+  return [...expanded]
+}
+
 /**
  * Name an MCP tool for a model-facing runtime bridge (DSH, Pi) while staying
  * inside the provider's function-name limit.

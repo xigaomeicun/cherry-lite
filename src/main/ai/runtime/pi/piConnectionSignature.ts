@@ -18,6 +18,7 @@ import { isAutomationSkillAvailable } from '@main/ai/skills/automationSkills'
 import { skillService } from '@main/ai/skills/SkillService'
 import { getEffectiveAgentLanguage } from '@main/ai/utils/agentLanguage'
 import { resolveKnowledgeBaseScope } from '@main/ai/utils/knowledgeScope'
+import type { PiDisabledMcpServer } from '@shared/ai/tools/mcpToolName'
 import type { AgentEntity } from '@shared/data/api/schemas/agents'
 import type { AgentSessionEntity } from '@shared/data/api/schemas/agentSessions'
 import { type Model, parseUniqueModelId, type UniqueModelId } from '@shared/data/types/model'
@@ -149,4 +150,21 @@ export async function capturePiConnectionSnapshot(
     linkedChannel,
     signature
   }
+}
+
+/** Catalog used to expand UUID-stored disabled MCP tools to the current Pi wire name. */
+export function listMcpServersForDisabledExpansion(
+  snapshot: Pick<PiConnectionSnapshot, 'mcpServerSnapshots'>
+): PiDisabledMcpServer[] {
+  const catalog = application.get('McpCatalogService')
+  const servers: PiDisabledMcpServer[] = []
+  for (const [, server] of snapshot.mcpServerSnapshots) {
+    if (!server) continue
+    servers.push({
+      id: server.id,
+      name: server.name,
+      tools: catalog.listTools(server.id, { includeDisabled: false }).map((tool) => ({ name: tool.name }))
+    })
+  }
+  return servers
 }

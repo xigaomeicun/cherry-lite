@@ -4,9 +4,11 @@ import {
   buildFunctionCallToolName,
   buildMcpBridgedToolName,
   buildMcpToolName,
+  expandPiDisabledMcpTools,
   generateMcpToolFunctionName,
   parseFunctionCallToolName,
-  toCamelCase
+  toCamelCase,
+  toWireServerName
 } from '../mcpToolName'
 
 describe('parseFunctionCallToolName', () => {
@@ -361,5 +363,35 @@ describe('buildMcpBridgedToolName', () => {
 
   it('emits only provider-safe characters for a long server name', () => {
     expect(buildMcpBridgedToolName(UUID_SERVER, 'notion-create-database')).toMatch(/^[A-Za-z_][A-Za-z0-9_-]{0,62}$/)
+  })
+})
+
+describe('expandPiDisabledMcpTools', () => {
+  const toPiName = (serverId: string, toolName: string) => `mcp__${serverId}__${toolName}`
+  const server = {
+    id: 'srv-uuid',
+    name: 'GitHub',
+    tools: [{ name: 'search_issues' }]
+  }
+
+  it('expands a UUID-stored disable to the current Pi wire name', () => {
+    expect(expandPiDisabledMcpTools(['mcp__srv-uuid__search_issues'], [server], toPiName)).toEqual(
+      expect.arrayContaining(['mcp__srv-uuid__search_issues'])
+    )
+  })
+
+  it('expands a display-name disable and keeps the stored id', () => {
+    const stored = buildFunctionCallToolName('GitHub', 'search_issues')
+    const expanded = expandPiDisabledMcpTools([stored], [server], toPiName)
+    expect(expanded).toEqual(expect.arrayContaining([stored, 'mcp__srv-uuid__search_issues']))
+  })
+
+  it('maps @cherry/* display names through toWireServerName', () => {
+    expect(toWireServerName('@cherry/browser')).toBe('cherry-browser')
+    const builtin = { id: 'builtin-id', name: '@cherry/browser', tools: [{ name: 'snapshot' }] }
+    const stored = buildFunctionCallToolName('cherry-browser', 'snapshot')
+    expect(expandPiDisabledMcpTools([stored], [builtin], toPiName)).toEqual(
+      expect.arrayContaining([stored, 'mcp__builtin-id__snapshot'])
+    )
   })
 })
