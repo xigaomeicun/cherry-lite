@@ -63,6 +63,29 @@ export async function installBuiltinSkills(): Promise<void> {
     }
   }
 
+  const present = new Set(dirs.map((entry) => entry.name))
+  try {
+    const catalog = await skillService.list()
+    for (const skill of catalog) {
+      // Only the default bundled namespace. Code CLI templates use `code-cli:*`
+      // and are owned by CodeCliService, not this resource folder.
+      if (skill.source !== 'builtin' || skill.namespace !== null) continue
+      if (present.has(skill.folderName)) continue
+      try {
+        await skillService.uninstallBuiltinSkill(skill.folderName, null)
+      } catch (error) {
+        logger.warn('Failed to retire bundled skill missing from resources', {
+          folderName: skill.folderName,
+          error: error instanceof Error ? error.message : String(error)
+        })
+      }
+    }
+  } catch (error) {
+    logger.warn('Failed to prune retired bundled skills', {
+      error: error instanceof Error ? error.message : String(error)
+    })
+  }
+
   if (installed > 0) {
     logger.info('Built-in skills installed', { installed, version: appVersion })
   }

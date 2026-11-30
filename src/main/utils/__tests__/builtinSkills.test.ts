@@ -25,12 +25,18 @@ vi.mock('../asar', () => ({
   toAsarUnpackedPath: vi.fn((filePath: string) => filePath)
 }))
 
-const { mockSyncBuiltinSkill } = vi.hoisted(() => ({
-  mockSyncBuiltinSkill: vi.fn()
+const { mockSyncBuiltinSkill, mockList, mockUninstallBuiltinSkill } = vi.hoisted(() => ({
+  mockSyncBuiltinSkill: vi.fn(),
+  mockList: vi.fn(),
+  mockUninstallBuiltinSkill: vi.fn()
 }))
 
 vi.mock('@main/ai/skills/SkillService', () => ({
-  skillService: { syncBuiltinSkill: mockSyncBuiltinSkill }
+  skillService: {
+    syncBuiltinSkill: mockSyncBuiltinSkill,
+    list: mockList,
+    uninstallBuiltinSkill: mockUninstallBuiltinSkill
+  }
 }))
 
 // Matches the stub in tests/main.setup.ts → mockApplicationFactory().getPath
@@ -38,6 +44,8 @@ const resourceSkillsPath = path.resolve('/mock/feature.agents.skills.builtin')
 beforeEach(() => {
   vi.clearAllMocks()
   mockSyncBuiltinSkill.mockResolvedValue(false)
+  mockList.mockResolvedValue([])
+  mockUninstallBuiltinSkill.mockResolvedValue(true)
 })
 
 afterEach(() => {
@@ -73,5 +81,21 @@ describe('installBuiltinSkills', () => {
     await installBuiltinSkills()
 
     expect(mockSyncBuiltinSkill).not.toHaveBeenCalled()
+  })
+
+  it('uninstalls default-namespace builtins that left the resource bundle', async () => {
+    vi.mocked(fs.access).mockResolvedValueOnce(undefined)
+    vi.mocked(fs.readdir).mockResolvedValueOnce([{ name: 'cherry-browser', isDirectory: () => true }] as any)
+    mockList.mockResolvedValueOnce([
+      { source: 'builtin', folderName: 'cherry-browser', namespace: null },
+      { source: 'builtin', folderName: 'cherry-computer', namespace: null },
+      { source: 'builtin', folderName: 'code-mate-pi', namespace: 'code-cli:pi' },
+      { source: 'local', folderName: 'cherry-computer', namespace: null }
+    ])
+
+    await installBuiltinSkills()
+
+    expect(mockUninstallBuiltinSkill).toHaveBeenCalledWith('cherry-computer', null)
+    expect(mockUninstallBuiltinSkill).toHaveBeenCalledTimes(1)
   })
 })
