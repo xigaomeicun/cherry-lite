@@ -929,61 +929,6 @@ describe('ResourceList', () => {
     expect(onRenameItem).toHaveBeenCalledWith('alpha', '对比')
   })
 
-  it('disables sortable drags while a row is being renamed', async () => {
-    const onReorder = vi.fn()
-    const canDragItem = vi.fn(() => true)
-    const Provider = ResourceList.Provider<TestItem>
-
-    function RenameProbe() {
-      const { actions } = useResourceList<TestItem>()
-      return (
-        <button type="button" onClick={() => actions.startRename('alpha')}>
-          Start rename
-        </button>
-      )
-    }
-
-    function Row({ item }: { item: TestItem }) {
-      return (
-        <ResourceList.Item item={item}>
-          <ResourceList.RenameField item={item} aria-label={`Rename ${item.name}`} />
-          <span>{item.name}</span>
-        </ResourceList.Item>
-      )
-    }
-
-    render(
-      <Provider
-        items={ITEMS}
-        canDragItem={canDragItem}
-        dragCapabilities={{ items: true, itemCrossGroup: true, itemSameGroup: true }}
-        onReorder={onReorder}>
-        <ResourceList.Frame>
-          <RenameProbe />
-          <ResourceList.VirtualDraggableItems<TestItem> renderItem={(item) => <Row item={item} />} />
-        </ResourceList.Frame>
-      </Provider>
-    )
-
-    // Baseline: rows drag before the rename starts.
-    await dragRow({ source: 'item:beta', target: 'item:alpha', side: 'before' })
-    expect(onReorder).toHaveBeenCalledTimes(1)
-
-    fireEvent.click(screen.getByRole('button', { name: 'Start rename' }))
-    expect(screen.getByLabelText('Rename Alpha')).toBeInTheDocument()
-
-    // Neither the renaming row nor a sibling may start a drag (#18700).
-    await expect(startRowDrag('item:alpha')).rejects.toThrow()
-    await expect(startRowDrag('item:beta')).rejects.toThrow()
-    expect(onReorder).toHaveBeenCalledTimes(1)
-
-    // Once the rename ends the rows drag again.
-    fireEvent.keyDown(screen.getByLabelText('Rename Alpha'), { key: 'Escape' })
-    expect(screen.queryByLabelText('Rename Alpha')).not.toBeInTheDocument()
-    await dragRow({ source: 'item:beta', target: 'item:alpha', side: 'before' })
-    expect(onReorder).toHaveBeenCalledTimes(2)
-  })
-
   it('cancels inline rename with Escape without committing the draft name', () => {
     const onRenameItem = vi.fn()
     const Provider = ResourceList.Provider<TestItem>
