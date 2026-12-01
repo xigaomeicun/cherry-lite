@@ -17,7 +17,21 @@ const mockBot = {
     getMe: vi.fn(),
     setMyCommands: vi.fn().mockResolvedValue(undefined),
     sendMessage: vi.fn().mockResolvedValue(undefined),
-    sendRichMessage: vi.fn().mockResolvedValue(undefined),
+    sendRichMessage: vi.fn().mockImplementation((chat_id: unknown, rich_message: { html?: string } | undefined) => {
+      // Mirror grammY: sendRichMessage(chat_id, rich_message, other). A single payload
+      // object in the first slot leaves rich_message empty → Telegram 400.
+      if (chat_id && typeof chat_id === 'object') {
+        return Promise.reject(
+          new Error("Call to 'sendRichMessage' failed! (400: Bad Request: rich message must be non-empty)")
+        )
+      }
+      if (!rich_message || typeof rich_message !== 'object' || !rich_message.html) {
+        return Promise.reject(
+          new Error("Call to 'sendRichMessage' failed! (400: Bad Request: rich message must be non-empty)")
+        )
+      }
+      return Promise.resolve({ message_id: 1 })
+    }),
     sendChatAction: vi.fn().mockResolvedValue(undefined),
     sendDocument: vi.fn().mockResolvedValue(undefined),
     sendPhoto: vi.fn().mockResolvedValue(undefined),
@@ -110,7 +124,7 @@ describe('TelegramAdapter', () => {
     mockBot.api.config.use.mockClear()
     mockBot.api.setMyCommands.mockClear().mockResolvedValue(undefined)
     mockBot.api.sendMessage.mockClear().mockResolvedValue(undefined)
-    mockBot.api.sendRichMessage.mockClear().mockResolvedValue(undefined)
+    mockBot.api.sendRichMessage.mockClear()
     mockBot.api.sendChatAction.mockClear().mockResolvedValue(undefined)
     resetTelegramRichTablesForTests()
     mockBot.api.sendDocument.mockClear().mockResolvedValue(undefined)
@@ -564,12 +578,13 @@ describe('TelegramAdapter', () => {
 
     expect(mockBot.api.sendRichMessage).toHaveBeenCalledTimes(1)
     expect(mockBot.api.sendMessage).not.toHaveBeenCalled()
-    const payload = mockBot.api.sendRichMessage.mock.calls[0][0] as {
-      chat_id: string
-      rich_message: { html: string }
-    }
-    expect(payload.chat_id).toBe('123')
-    expect(payload.rich_message.html).toContain('<table')
+    const [chatId, richMessage] = mockBot.api.sendRichMessage.mock.calls[0] as [
+      string,
+      { html: string },
+      Record<string, unknown>?
+    ]
+    expect(chatId).toBe('123')
+    expect(richMessage.html).toContain('<table')
   })
 
   it('sendMessage() falls back to list HTML when sendRichMessage fails', async () => {

@@ -24,21 +24,36 @@ import { planTelegramSend, type TelegramSendPiece } from './markdownTg'
 import { isTelegramRichTablesEnabled } from './telegramRichTables'
 import { TelegramToolBubbleController } from './TelegramToolBubble'
 
-type SendRichMessageFn = (payload: {
+type SendRichPayload = {
   chat_id: string
   rich_message: { html: string }
   link_preview_options?: { is_disabled: boolean }
   reply_parameters?: { message_id: number }
   reply_markup?: unknown
-}) => Promise<{ message_id?: number } | undefined>
+}
 
+type SendRichMessageFn = (payload: SendRichPayload) => Promise<{ message_id?: number } | undefined>
+
+/**
+ * grammY `api.sendRichMessage(chat_id, rich_message, other)` — 和 `sendMessage(chat_id, text, other)` 一样是位置参数。
+ * 整包 payload 当第一个参数传进去，Telegram 会回 400 `rich message must be non-empty`。
+ * `api.raw.sendRichMessage(payload)` 才是 HTTP 1:1。
+ */
 function getSendRichMessage(bot: Bot): SendRichMessageFn | null {
   const api = bot.api as unknown as {
-    sendRichMessage?: SendRichMessageFn
+    sendRichMessage?: (
+      chat_id: string | number,
+      rich_message: { html: string },
+      other?: Record<string, unknown>
+    ) => Promise<{ message_id?: number } | undefined>
     raw?: { sendRichMessage?: SendRichMessageFn }
   }
-  if (typeof api.sendRichMessage === 'function') return (payload) => api.sendRichMessage!(payload)
-  if (typeof api.raw?.sendRichMessage === 'function') return (payload) => api.raw!.sendRichMessage!(payload)
+  if (typeof api.sendRichMessage === 'function') {
+    return ({ chat_id, rich_message, ...other }) => api.sendRichMessage!(chat_id, rich_message, other)
+  }
+  if (typeof api.raw?.sendRichMessage === 'function') {
+    return (payload) => api.raw!.sendRichMessage!(payload)
+  }
   return null
 }
 
