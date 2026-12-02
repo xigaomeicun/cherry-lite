@@ -235,7 +235,7 @@ describe('LaunchpadPage', () => {
           'Translate',
           'Chat',
           'Agent',
-          'Paintings',
+          'Scheduled Tasks',
           'Library',
           'Mini Apps',
           'Knowledge',
@@ -246,7 +246,7 @@ describe('LaunchpadPage', () => {
         ].includes(label ?? '')
       )
 
-    expect(appLabels.slice(0, 4)).toEqual(['Translate', 'Chat', 'Agent', 'Paintings'])
+    expect(appLabels.slice(0, 4)).toEqual(['Translate', 'Chat', 'Agent', 'Scheduled Tasks'])
   })
 
   it('sorts every app tile and persists to the launchpad app order, not the sidebar favorites', () => {
@@ -290,6 +290,7 @@ describe('LaunchpadPage', () => {
     expect(screen.queryByRole('button', { name: 'Mini Apps' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Code' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Knowledge' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Paintings' })).not.toBeInTheDocument()
   })
 
   it('suppresses only the dragged launchpad item click', () => {

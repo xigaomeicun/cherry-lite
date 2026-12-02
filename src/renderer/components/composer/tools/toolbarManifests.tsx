@@ -2,6 +2,7 @@ import type { TFunction } from 'i18next'
 import { FileSearch, Globe, Image, Mic, Paperclip, Pointer, Zap } from 'lucide-react'
 
 import { KNOWLEDGE_ENABLED } from '@shared/ai/knowledgeEnabled'
+import { PAINTING_ENABLED } from '@shared/ai/paintingEnabled'
 import { PROMPTS_ENABLED } from '@shared/ai/promptsEnabled'
 
 import { type ComposerToolScope, type ToolComposerToolbarContribution, TopicType } from './types'
@@ -116,7 +117,8 @@ export const getComposerToolbarManifestsForScope = (
     (manifest) =>
       manifest.visibleInScopes.includes(scope) &&
       (manifest.toolbar.id !== 'knowledge-base' || KNOWLEDGE_ENABLED) &&
-      (manifest.toolbar.id !== 'quick-phrases' || PROMPTS_ENABLED)
+      (manifest.toolbar.id !== 'quick-phrases' || PROMPTS_ENABLED) &&
+      (manifest.toolbar.id !== 'generate-image' || PAINTING_ENABLED)
   )
     .map((manifest) => ({
       ...manifest.toolbar,

@@ -7,6 +7,7 @@ import { getQuickPanelSearchAliases } from '@renderer/components/composer/quickP
 import { GENERATE_IMAGE_TOOLBAR_MANIFEST } from '@renderer/components/composer/tools/toolbarManifests'
 import { defineTool, type ToolLauncherApi } from '@renderer/components/composer/tools/types'
 import { useAssistant } from '@renderer/hooks/useAssistant'
+import { PAINTING_ENABLED } from '@shared/ai/paintingEnabled'
 
 interface Props {
   assistantId: string
@@ -61,7 +62,7 @@ const generateImageTool = defineTool({
   key: 'generate_image',
   label: GENERATE_IMAGE_TOOLBAR_MANIFEST.label,
   visibleInScopes: GENERATE_IMAGE_TOOLBAR_MANIFEST.visibleInScopes,
-  condition: ({ assistant }) => Boolean(assistant),
+  condition: ({ assistant }) => PAINTING_ENABLED && Boolean(assistant),
   composer: {
     runtime: ({ context }) => (
       <GenerateImageComposerRuntime assistantId={context.assistant!.id} launcher={context.launcher} />

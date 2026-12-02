@@ -91,7 +91,14 @@ describe('sidebar shortcut storage transforms', () => {
       shortcut('core.app', 'assistants')
     ]
 
-    expect(getSidebarDefaultLandingUrl(stored, 'openai')).toBe('/app/paintings/openai')
+    expect(getSidebarDefaultLandingUrl(stored, 'openai')).toBe('/app/chat')
     expect(getSidebarDefaultLandingUrl([shortcut('core.mini-app', 'mini-1')], 'openai')).toBe('')
+  })
+
+  it('hides the paintings app shortcut while painting stays disabled', () => {
+    const stored = [shortcut('core.app', 'paintings'), shortcut('core.app', 'assistants')]
+
+    expect(getVisibleSidebarShortcutItems(stored).map((item) => item.target.locator.resourceId)).toEqual(['assistants'])
+    expect(getSidebarDefaultLandingUrl(stored, 'openai')).toBe('/app/chat')
   })
 })

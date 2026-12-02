@@ -1,4 +1,5 @@
 vi.mock('@shared/ai/knowledgeEnabled', () => ({ KNOWLEDGE_ENABLED: true }))
+vi.mock('@shared/ai/paintingEnabled', () => ({ PAINTING_ENABLED: true }))
 
 import type { Client } from '@modelcontextprotocol/client'
 import { connectMcpTestClient } from '@test-helpers/mcp/client'

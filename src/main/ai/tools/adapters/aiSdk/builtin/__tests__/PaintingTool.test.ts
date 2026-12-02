@@ -19,6 +19,8 @@ const { getPreference, getModelByKey, getImageGenerationSupport, generateImage, 
   fileRead: vi.fn()
 }))
 
+vi.mock('@shared/ai/paintingEnabled', () => ({ PAINTING_ENABLED: true }))
+
 vi.mock('@data/services/ModelService', () => ({
   modelService: { getByKey: getModelByKey }
 }))

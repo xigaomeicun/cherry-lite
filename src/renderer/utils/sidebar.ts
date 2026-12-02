@@ -1,4 +1,5 @@
 import { parseAppRouteUrl } from '@renderer/utils/appRouteUrl'
+import { PAINTING_ENABLED } from '@shared/ai/paintingEnabled'
 import {
   createSidebarShortcutId,
   type SidebarFavorite,
@@ -119,11 +120,14 @@ export function tabBelongsToApp(app: SidebarApp, url: string): boolean {
  * 侧边栏支持的完整菜单顺序。
  * Preference 默认值可能不包含新菜单，管理态列表仍需要覆盖当前全部支持项。
  */
-export const SIDEBAR_FAVORITE_ORDER: SidebarAppId[] = SIDEBAR_APPS.map((app) => app.id)
+export const SIDEBAR_FAVORITE_ORDER: SidebarAppId[] = SIDEBAR_APPS.map((app) => app.id).filter(
+  (id) => PAINTING_ENABLED || id !== 'paintings'
+)
 
-const sidebarFavoriteSet = new Set<SidebarAppId>(SIDEBAR_FAVORITE_ORDER)
+const sidebarAppIdSet = new Set<SidebarAppId>(SIDEBAR_APPS.map((app) => app.id))
 
 export function getSidebarMenuPath(favorite: SidebarAppId, defaultPaintingProvider: string): string {
+  if (!PAINTING_ENABLED && favorite === 'paintings') return ''
   const app = getSidebarApp(favorite)
   if (!app) return ''
   return app.resolveUrl?.({ defaultPaintingProvider }) ?? app.routePrefix
@@ -135,7 +139,7 @@ export function resolveSidebarActiveItem(url: string): SidebarAppId | '' {
 }
 
 export function isSidebarAppId(value: string): value is SidebarAppId {
-  return sidebarFavoriteSet.has(value as SidebarAppId)
+  return sidebarAppIdSet.has(value as SidebarAppId)
 }
 
 export const SIDEBAR_SHORTCUT_PROVIDER_IDS = {
@@ -259,7 +263,13 @@ export function normalizeSidebarShortcutItems(values: readonly unknown[] | undef
 }
 
 export function getVisibleSidebarShortcutItems(values: readonly unknown[] | undefined): SidebarShortcutItem[] {
-  return normalizeSidebarShortcutItems(values).filter(isSidebarShortcutItem)
+  return normalizeSidebarShortcutItems(values).filter((item) => {
+    if (!isSidebarShortcutItem(item)) return false
+    if (!PAINTING_ENABLED && item.target.locator.providerId === SIDEBAR_SHORTCUT_PROVIDER_IDS.APP) {
+      return item.target.locator.resourceId !== 'paintings'
+    }
+    return true
+  })
 }
 
 function isBuiltInAppShortcutTarget(target: SidebarShortcutTarget): target is SidebarShortcutTarget & {
@@ -387,7 +397,7 @@ export function getOrderedLaunchpadApps(stored: readonly string[] | undefined): 
   const ordered: SidebarAppId[] = []
 
   for (const id of stored ?? []) {
-    if (isSidebarAppId(id) && !seen.has(id)) {
+    if (isSidebarAppId(id) && !seen.has(id) && (PAINTING_ENABLED || id !== 'paintings')) {
       seen.add(id)
       ordered.push(id)
     }

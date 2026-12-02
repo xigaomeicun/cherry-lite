@@ -56,6 +56,7 @@ import {
   webSearchInputSchema
 } from '@shared/ai/builtinTools'
 import { KNOWLEDGE_ENABLED } from '@shared/ai/knowledgeEnabled'
+import { PAINTING_ENABLED } from '@shared/ai/paintingEnabled'
 
 import { type AutonomyToolsContext, registerAutonomyTools } from './cherryAutonomyTools'
 import { registerCliTools } from './cherryCliTools'
@@ -106,19 +107,21 @@ function registerBuiltinTools(server: McpServer): void {
     async ({ artifacts }) => ({ content: [{ type: 'text', text: `Recorded ${artifacts.length} artifact(s).` }] })
   )
 
-  const configuredModel = resolveConfiguredPaintingModel()
-  server.registerTool(
-    GENERATE_IMAGE_TOOL_NAME,
-    { description: GENERATE_IMAGE_DESCRIPTION, inputSchema: buildGenerateImageToolSchema(configuredModel?.support) },
-    async (input, ctx) => {
-      const signal = ctx.mcpReq.signal
-      const result = await generateImageFromPrompt(input as GenerateImageToolInput, signal, configuredModel)
-      const text = paintingModelOutput(result).value
-      // On failure `result` is the model-facing note — text only, no image to attach.
-      const images = isPaintingError(result) ? [] : await readGeneratedImages(result, signal)
-      return { content: [{ type: 'text', text }, ...images] }
-    }
-  )
+  if (PAINTING_ENABLED) {
+    const configuredModel = resolveConfiguredPaintingModel()
+    server.registerTool(
+      GENERATE_IMAGE_TOOL_NAME,
+      { description: GENERATE_IMAGE_DESCRIPTION, inputSchema: buildGenerateImageToolSchema(configuredModel?.support) },
+      async (input, ctx) => {
+        const signal = ctx.mcpReq.signal
+        const result = await generateImageFromPrompt(input as GenerateImageToolInput, signal, configuredModel)
+        const text = paintingModelOutput(result).value
+        // On failure `result` is the model-facing note — text only, no image to attach.
+        const images = isPaintingError(result) ? [] : await readGeneratedImages(result, signal)
+        return { content: [{ type: 'text', text }, ...images] }
+      }
+    )
+  }
 }
 
 export function createCherryToolsServer(options: CherryToolsOptions): McpServer {

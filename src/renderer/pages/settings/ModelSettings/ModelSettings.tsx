@@ -24,6 +24,7 @@ import { useTimer } from '@renderer/hooks/useTimer'
 import { toast } from '@renderer/services/toast'
 import { scrollIntoView } from '@renderer/utils/dom'
 import { cn } from '@renderer/utils/style'
+import { PAINTING_ENABLED } from '@shared/ai/paintingEnabled'
 import { TRANSLATE_PROMPT } from '@shared/ai/prompts'
 import type { Model } from '@shared/data/types/model'
 import { isGenerateImageModel, isNonChatModel } from '@shared/utils/model'
@@ -125,7 +126,7 @@ const ModelSettings: FC<ModelSettingsProps> = ({
   showSettingsButton = true,
   showDescription = true,
   showDividers = true,
-  showPaintingModel = true,
+  showPaintingModel = PAINTING_ENABLED,
   modelFilter,
   autoFillEmptyModels = false,
   onDefaultModelSelected,

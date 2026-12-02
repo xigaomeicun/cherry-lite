@@ -1,3 +1,5 @@
+import { PAINTING_ENABLED } from '@shared/ai/paintingEnabled'
+
 import type { SettingsSearchEntry } from '../settingsSearch/types'
 
 // Indexed rows = statically visible actionable rows (D8). The quick-model and
@@ -25,10 +27,14 @@ export const entries: SettingsSearchEntry[] = [
     groupKey: 'settings.model',
     descriptionKey: 'settings.models.translate_model_description'
   },
-  {
-    anchorId: 'painting-model',
-    titleKey: 'settings.models.painting_model',
-    groupKey: 'settings.model',
-    descriptionKey: 'settings.models.painting_model_description'
-  }
+  ...(PAINTING_ENABLED
+    ? [
+        {
+          anchorId: 'painting-model',
+          titleKey: 'settings.models.painting_model',
+          groupKey: 'settings.model',
+          descriptionKey: 'settings.models.painting_model_description'
+        } satisfies SettingsSearchEntry
+      ]
+    : [])
 ]

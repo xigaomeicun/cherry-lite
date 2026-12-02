@@ -11,6 +11,7 @@
 import { dynamicTool } from 'ai'
 
 import { GENERATE_IMAGE_TOOL_NAME } from '@shared/ai/builtinTools'
+import { PAINTING_ENABLED } from '@shared/ai/paintingEnabled'
 
 import { buildGenerateImageToolSchema, type GenerateImageToolInput } from '../../../generateImageTool'
 import {
@@ -54,7 +55,8 @@ export function createGenerateImageToolEntry(): ToolEntry {
     // opt-in, and a global painting model (Settings > Default Model) is what the tool actually generates with.
     // Both are required — without a model there is nothing to generate; without the opt-in the model
     // shouldn't be offered image generation at all.
-    applies: (scope) => Boolean(scope.paintingModel) && Boolean(scope.assistant?.settings?.enableGenerateImage)
+    applies: (scope) =>
+      PAINTING_ENABLED && Boolean(scope.paintingModel) && Boolean(scope.assistant?.settings?.enableGenerateImage)
   }
 }
 
